@@ -51,7 +51,7 @@ HopMem is a fixed-size associative state with a Gibbs readout, a calibrated abst
 | $\omega,\Gamma,\bar\varepsilon$; $\beta,\kappa$; $\tau$ | law; readout; gate threshold |
 | $G_{ij}=z_i\cdot z_j$ | cached Gram, incrementally updated |
 | $A=\alpha_i+\alpha_j$, $w_i=\alpha_i/A$ | pair mass; fusion weight |
-| $m=w_iz_i+w_jz_j$, $r=\|m\|$, $\mu=m/r$ | resultant; length; direction |
+| $m=w_iz_i+w_jz_j$, $r=\lVert m\rVert$, $\mu=m/r$ | resultant; length; direction |
 | $h,l$, $\rho=\alpha_l/\alpha_h$ | heavier / lighter member; mass ratio |
 | $\delta_{\mathrm{fuse}},\delta_{\mathrm{evict}}$; $\Delta=(A/S)\delta_{\mathrm{op}}$ | debits; expected block-nats |
 | $\Lambda_c=\sum\delta_{\mathrm{fuse}}$ | per-surviving-block ledger, **nats** |
@@ -73,13 +73,17 @@ Deployment: `mem = HopMem(p, d, C, tau)`; `mem.write(z,s,t)`; `mem.retrieve(q,t_
 ## 3. State
 
 ### 3.1 Invariants
-$W\succeq0$, $\mathrm{tr}\,W=1$, $S\in[0,1)$, $\lambda_{\min}(W)\ge(1-S)/d>0$ in exact arithmetic. Initialize $W=J$; never $W=0$. Store $(z_i,\ell_i,\Lambda_i)$, $S$, a lazy absolute-time clock, and $G$. Never materialize $M$ or $W$ outside diagnostics or the legacy readout. Measured violation $4.4\times10^{-16}$.
+$W\succeq0$, $\mathrm{tr}\ W=1$, $S\in[0,1)$, $\lambda_{\min}(W)\ge(1-S)/d>0$ in exact arithmetic. Initialize $W=J$; never $W=0$. Store $(z_i,\ell_i,\Lambda_i)$, $S$, a lazy absolute-time clock, and $G$. Never materialize $M$ or $W$ outside diagnostics or the legacy readout. Measured violation $4.4\times10^{-16}$.
 
 ### 3.2 Canonical log-dose
 Between compressions,
+
 $$\ell_i(t_q)=\ln\big(a_i(1-\varepsilon_i)\big)-\omega\sum_{j>i}s_j-\Gamma(t_q-t_i),\quad a_i=1-e^{-\omega s_i},\ \varepsilon_i=\bar\varepsilon(1-a_i).$$
+
 For a compressed block the exact dose is the recursion of §4.5. The closed form uses **per-constituent ages inside** the logaddexp, and
-$$\boxed{\;\ell_c\;\ge\;\mathrm{logaddexp}(\mathrm{base})-\Lambda_c\;}$$
+
+$$\boxed{\ \ell_c\ \ge\ \mathrm{logaddexp}(\mathrm{base})-\Lambda_c\ }$$
+
 is **exact for one merge, conservative for chains**.
 
 *Proof of the chain step.* $\mathrm{logaddexp}(x-a,y-b)\ge\mathrm{logaddexp}(x,y)-\max(a,b)\ge\mathrm{logaddexp}(x,y)-(a+b)$ for $a,b\ge0$. ∎
@@ -103,12 +107,16 @@ Lazy, **absolute-time** clock: $\Delta t=\max(t-t_{\mathrm{clock}},0)$, $\ell_i\
 
 ### 4.2 Write (convex primitive)
 Unit $z$, importance $s\ge0$: $a=-\mathrm{expm1}(-\omega s)$, $\varepsilon=\bar\varepsilon(1-a)$,
+
 $$W'=(1-a)W+a\big[(1-\varepsilon)zz^\top+\varepsilon J\big].$$
+
 Log-atom form: $\ell_j\leftarrow\ell_j-\omega s$ for existing $j$; append $\ln\max(a(1-\varepsilon),10^{-30})$; $S'=(1-a)S+a(1-\varepsilon)$. Exact impure decomposition $a[(1-\varepsilon)zz^\top+\varepsilon J]=a(1-\varepsilon)zz^\top+a\varepsilon J$ — the blur applies to the injected state, not only the target direction.
 
 ### 4.3 Reinforce
 $\mu=u^\top Wu$, $\tau_{\mathrm{ret}}=1/d+(1-1/d)a_{\mathrm{ret}}$,
+
 $$\beta_{\mathrm{ret}}=\mathrm{cf}\cdot\min\big(\bar\beta_{\mathrm{ret}},\ (\tau_{\mathrm{ret}}-\mu)_+/(1-\mu)\big)\quad\text{if }\mu<\tau_{\mathrm{ret}},\ \text{else }0,$$
+
 masked denominator, never the raw fraction. Counts toward $C$. Purity is not monotone.
 
 ### 4.4 Null-fusion — two triggers
@@ -122,21 +130,28 @@ masked denominator, never the raw fraction. Counts toward $C$. Purity is not mon
 **Step 1.** Null-fuse all gate-dead atoms.
 
 **Step 2 — resolution gate.** With $r^2=1-2w_iw_j(1-G_{ij})$, let
-$$\mathcal{R}=\big\{(i,j):\ r\ge\epsilon_r,\ \beta(1-G_{ij})\le1\big\}.$$
+
+$$\mathcal{R}=\bigl\lbrace(i,j):\ r\ge\epsilon_r,\ \beta(1-G_{ij})\le1\bigr\rbrace.$$
+
 If $\mathcal{R}\ne\emptyset$, **merge** $\arg\min_{\mathcal{R}}\Delta_{\mathrm{fuse}}$.
 
 **Step 3 — debit argmin.** Otherwise, with
-$$\boxed{\;\delta_{\mathrm{fuse}}=\beta(1-r)=\frac{2\beta w_iw_j(1-G_{ij})}{1+r},\qquad \delta_{\mathrm{evict}}=\ln\frac{A}{\alpha_h}=\mathrm{softplus}(\ell_l-\ell_h)\;}$$
-$$\boxed{\;\Delta(i,j,\mathrm{op})=\frac{A}{S}\,\delta_{\mathrm{op}},\qquad (i^{*},j^{*},\mathrm{op}^{*})=\text{the minimizing pair and operation}\;}$$
+
+$$\boxed{\ \delta_{\mathrm{fuse}}=\beta(1-r)=\frac{2\beta w_iw_j(1-G_{ij})}{1+r},\qquad \delta_{\mathrm{evict}}=\ln\frac{A}{\alpha_h}=\mathrm{softplus}(\ell_l-\ell_h)\ }$$
+
+$$\boxed{\ \Delta(i,j,\mathrm{op})=\frac{A}{S}\ \delta_{\mathrm{op}},\qquad (i^{\ast},j^{\ast},\mathrm{op}^{\ast})=\text{the minimizing pair and operation}\ }$$
+
 execute the winner. Since $1/S$ is constant per episode the argmin is over $A\delta$; compare in log space, $\ln\Delta=\mathrm{logaddexp}(\ell_i,\ell_j)-\ln S+\ln\delta_{\mathrm{op}}$. Repeat until count $\le C$. Never form $1-r$ by subtraction.
 
 **The two maps.** *fuse*: $\mu=m/r$, $\ell'=\mathrm{logaddexp}(\ell_i,\ell_j)-\delta_{\mathrm{fuse}}$, deficit $A(1-e^{-\delta})$ to $(1-S)J$, $\Lambda'=\Lambda_i+\Lambda_j+\delta_{\mathrm{fuse}}$, provenance unions. *evict*: delete $l$; $h$ untouched; book $\delta_{\mathrm{evict}}$; mark $l$'s provenance destroyed.
 
-**Debit semantics.** $\delta_{\mathrm{fuse}}$ is *sufficient* for Theorem A, tight at equal masses (binding at $u=\mu$), conservative otherwise. $\delta_{\mathrm{evict}}$ is the *exact* block log-dose reduction and the unique debit leaving the survivor's evidence identical. The smaller angle-dependent minimum $\ln\!\big(A/(\alpha_h+\alpha_le^{-\beta\sqrt{2(1-G)}})\big)$ inflates the survivor by $1+\rho e^{-\beta\sqrt{2(1-G)}}$ and is **forbidden**.
+**Debit semantics.** $\delta_{\mathrm{fuse}}$ is *sufficient* for Theorem A, tight at equal masses (binding at $u=\mu$), conservative otherwise. $\delta_{\mathrm{evict}}$ is the *exact* block log-dose reduction and the unique debit leaving the survivor's evidence identical. The smaller angle-dependent minimum $\ln\big(A/(\alpha_h+\alpha_le^{-\beta\sqrt{2(1-G)}})\big)$ inflates the survivor by $1+\rho e^{-\beta\sqrt{2(1-G)}}$ and is **forbidden**.
 
 **Two derived angles, zero new constants.**
-$$\theta_{\mathrm{gate}}=\arccos\!\big(1-1/\beta\big)\approx\sqrt{2/\beta},\qquad \theta^{*}=2\arccos\!\big(1-\ln2/\beta\big).$$
-At β=20.70: $\theta_{\mathrm{gate}}=0.312$ (cos ≥ 0.952), $\theta^{*}=0.519$ (cos ≥ 0.868). **Merge reach shrinks as the readout sharpens** — a sharper readout distinguishes more pairs and therefore merges fewer. This tension recurs in §23.
+
+$$\theta_{\mathrm{gate}}=\arccos\big(1-1/\beta\big)\approx\sqrt{2/\beta},\qquad \theta^{\ast}=2\arccos\big(1-\ln2/\beta\big).$$
+
+At β=20.70: $\theta_{\mathrm{gate}}=0.312$ (cos ≥ 0.952), $\theta^{\ast}=0.519$ (cos ≥ 0.868). **Merge reach shrinks as the readout sharpens** — a sharper readout distinguishes more pairs and therefore merges fewer. This tension recurs in §23.
 
 **Representational symmetry.** $(i,j)$ and $(j,i)$ are the same unordered pair; their floating-point costs differ by ~1 ulp. Invariance claims compare **unordered-pair keys and operations**, never flat argmin indices (§17.7).
 
@@ -144,7 +159,9 @@ At β=20.70: $\theta_{\mathrm{gate}}=0.312$ (cos ≥ 0.952), $\theta^{*}=0.519$ 
 
 ### 4.6 Incremental Gram law (mandatory)
 On a merge into slot $i$, using the **old** rows, for every alive $k\ne i,j$:
-$$\boxed{\;G_{ik}\leftarrow\frac{w_iG_{ik}+w_jG_{jk}}{r},\quad G_{ki}\leftarrow G_{ik},\quad G_{ii}\leftarrow1,\quad \text{row/col } j\leftarrow0\;}$$
+
+$$\boxed{\ G_{ik}\leftarrow\frac{w_iG_{ik}+w_jG_{jk}}{r},\quad G_{ki}\leftarrow G_{ik},\quad G_{ii}\leftarrow1,\quad \text{row/col } j\leftarrow0\ }$$
+
 Exact by linearity of the dot product; $O(C)$, no $d$-dimensional products. **Two guards:** the formula does not yield 1 at $k=i$ (it gives $\mu\cdot z_i$), so set it explicitly; zero row/col $j$ **after** computing the new row. On write: one new row, $O(Cd)$. Full rebuild is a drift diagnostic only; refresh if any $|G_{ij}|>1+10^{-6}$. Measured drift $6.66\times10^{-16}$ over $10^3$ mixed operations.
 
 ## 5. Diffusion: six exact laws
@@ -158,7 +175,7 @@ Generator: uniform log-drift at rate Γ. Over Δt:
 - **D5 commutation.** Diffusion commutes with write-dilution, both compression maps, the debit argmin, **and the gate predicate** $\beta(1-G)\le1$: under a uniform log-shift $A/S$, $w$, $r$, $\ell_l-\ell_h$ and $G$ are invariant. The gate-dead branch remains clock-dependent.
 - **D6 forgetting times.** $t_{\mathrm{forget}}=(\ell_k(0)-\Lambda_k-\kappa)/\Gamma$; gate-dead time subtracts $\ln\tau$. Evicted blocks are gone, not faded.
 
-**Steady state.** $S^{*}=a(1-\varepsilon)/\big(1-(1-a)e^{-\Gamma\Delta}\big)$. **Decay split:** report $\omega\mathbb{E}[s]+\Gamma\mathbb{E}[\Delta t]$, not Γ alone.
+**Steady state.** $S^{\ast}=a(1-\varepsilon)/\big(1-(1-a)e^{-\Gamma\Delta}\big)$. **Decay split:** report $\omega\mathbb{E}[s]+\Gamma\mathbb{E}[\Delta t]$, not Γ alone.
 
 ## 6. Writing details
 $-\mathrm{expm1}$; clamp $s\ge0$; $\ell=\ln\max(a(1-\varepsilon),10^{-30})$ finite at $s=0$ with zero clamped-branch gradient; $\bar\varepsilon\equiv0$ via the `pure_writes` flag. **Sigmoid-parameterized scalars never reach 0 or 1**: `eps_bar=0.0` is a domain error, use the flag.
@@ -175,7 +192,9 @@ Positive scalars via softplus, $\bar\varepsilon,\chi$ via sigmoid, $\kappa$ raw.
 ## 8. Readout
 
 ### 8.1 Gibbs free energy
+
 $$F(u)=\frac{1}{\beta}\ln\Big(e^{\beta q\cdot u+\kappa}+\sum_i\alpha_ie^{\beta z_i\cdot u}\Big).$$
+
 At $u=q$ the posterior is $\mathrm{softmax}\big([\beta Z^\top q+\ell,\ \beta+\kappa]\big)$, last index null.
 
 ### 8.2 Descent theorem
@@ -186,22 +205,30 @@ $F$ is convex; with $p$ the posterior, $\nabla F(u)=p_qq+\sum_ip_iz_i$ and $u^{+
 Energy-increase fraction must be 0 up to rounding. Masked float guard; empty memory returns $q$ exactly; permutation- and log-shift-invariant.
 
 ### 8.3 Geometry
-$$\theta_{\mathrm{basin}}=\arccos\!\big(1-(\ell_k-\Lambda_k-\kappa)/\beta\big),\qquad \text{floor}\approx(\bar\alpha/\alpha_k)e^{-\beta}\sqrt{T-1}.$$
+
+$$\theta_{\mathrm{basin}}=\arccos\big(1-(\ell_k-\Lambda_k-\kappa)/\beta\big),\qquad \text{floor}\approx(\bar\alpha/\alpha_k)e^{-\beta}\sqrt{T-1}.$$
+
 Resolution: $\beta(1-z_1\cdot z_2)\gtrsim|\ell_1-\ell_2|$. Each merge shrinks the basin parameter by exactly $\delta_{\mathrm{fuse}}/\beta$.
 
 ### 8.4 Decide before descend
+
 $$\mathrm{gap}(q)=\max_k\big(\beta q\cdot z_k+\ell_k\big)-(\beta+\kappa);\qquad\text{commit iff }\mathrm{gap}(q)>\ln\tau\text{ at }u=q.$$
+
 The map's null basin is strictly smaller than the one-shot argmax region. Witness: β=16, ℓ=−3, κ=−6.5, one atom at 0.70 rad → atom logit **9.237**, null **9.500**; null wins at $u=q$, the map still commits. The mass gate $\ln(E_{\mathrm{mem}}/E_0)$ is the ablation that is monotone under compression.
 
 ### 8.5 Legacy quadratic (ablation only)
 One stable attractor; $H_k=(\mu+\gamma)P_k-P_kM_{\mathrm{oth}}P_k\succ0$ on the tangent space. For $T$ equal masses stability needs $\gamma\gtrsim2\alpha\sqrt{(T-1)/d}$ while closure is $\alpha/(\alpha+\gamma)$, hence
+
 $$\mathrm{closure}_{\max}\approx1/\big(1+2\sqrt{(T-1)/d}\big).$$
+
 The witness measures the **angle-closing fraction** $(\phi-\theta)/\phi$ at nonzero cue angle; measured 0.313 against bound 0.692.
 
 ### 8.6 Compression theorems
 
 **Theorem A (evidence domination — both operations).** For every unit $u$,
+
 $$e^{\ell'+\beta\mu\cdot u}\le e^{\ell_i+\beta z_i\cdot u}+e^{\ell_j+\beta z_j\cdot u}\ \text{(fuse)},\qquad E_{\mathrm{mem}}'\le E_{\mathrm{mem}}\ \text{(evict)}.$$
+
 *Proof (fuse).* $E'=Ae^{\beta(\mu\cdot u-(1-r))}\le Ae^{\beta r\mu\cdot u}=Ae^{\beta m\cdot u}\le\alpha_ie^{\beta z_i\cdot u}+\alpha_je^{\beta z_j\cdot u}$. First step: $(1-r)(\mu\cdot u-1)\le0$. Second: Jensen on the convex exponential. *Proof (evict).* $E'\equiv E_h$. ∎
 
 **Corollaries.** Block posterior mass non-increasing; null mass non-decreasing — **compression never fabricates confidence**. The max-atom gap may rise by ≤ ln2 under fuse; block mass is the monotone object; τ recalibrates. Measured: 0 violations / 20 000 queries, max residual $-1.64\times10^{-5}$.
@@ -209,52 +236,64 @@ $$e^{\ell'+\beta\mu\cdot u}\le e^{\ell_i+\beta z_i\cdot u}+e^{\ell_j+\beta z_j\c
 **Theorem B (dose additivity and commutation).** $\mathrm{logaddexp}(x+c,y+c)=\mathrm{logaddexp}(x,y)+c$ and $r$, $G$ are invariant under uniform log-shifts, so Γ-decay and ω-dilution commute with both maps, the debit argmin, and the gate. Measured $|\delta\Delta|\le3.6\times10^{-15}$ (debit) and $6.8\times10^{-14}$ (gate).
 
 **Proposition C (Ward = expected angular damage).** Under $p_i\propto\alpha_i$,
+
 $$\mathbb{E}\big[1-z_{\mathrm{target}}\cdot\mu\big]=\frac{c_{ij}}{S}+O\big((1-G)^2\big).$$
+
 *Proof.* $1-z_i\cdot\mu=w_j^2(1-G)+O((1-G)^2)$; weight by $\alpha_i/S$ and symmetrize: $\alpha_iw_j^2+\alpha_jw_i^2=\alpha_i\alpha_j/A$. ∎
 
 **Proposition D (first-order expected debits).**
+
 $$\Delta_{\mathrm{fuse}}=\frac{\beta c_{ij}}{S}+O\big((1-G)^2\big),\qquad \Delta_{\mathrm{evict}}=p_l\Big(1+\frac{\rho}{2}+O(\rho^2)\Big).$$
+
 *Proof.* $1-r=w_iw_j(1-G)+O((1-G)^2)$ and $(A/S)\beta w_iw_j=\beta c_{ij}/S$; $\ln(1+\rho)=\rho-\rho^2/2+\cdots$ with $A=\alpha_h(1+\rho)$. ∎
 
 **Lemma F (angular ordering).** $\mathbb{E}[\text{damage}\mid\mathrm{fuse}]=p_lw_h(1-G)$ versus $p_l(1-G)$ for evicting $l$: merging is **always** angularly cheaper, by $w_h\in[\tfrac12,1)$. *Proof:* $c_{ij}/S=p_lw_h(1-G)$. ∎ Eviction competes only because it levies no debit on the survivor.
 
 **Lemma G (cheapest eviction, exact).** With $f(\alpha_h)=(\alpha_h+\alpha_l)\ln(1+\alpha_l/\alpha_h)$: $f'(\alpha_h)=\ln(1+\rho)-\rho<0$ and $\partial f/\partial\alpha_l=\ln(1+\rho)+1>0$. Hence $\Delta_{\mathrm{evict}}$ is minimized **exactly** at (lightest, heaviest). ∎
 
-**Theorem E (debit dominance — `debit` policy only).** $(\mathrm{evict},l^{*},h^{*})$ is a candidate and by Lemma G the cheapest eviction, so
-$$\Delta_{\mathrm{debit}}\le\Delta_{\mathrm{evict}}(l^{*},h^{*})=p_{l^{*}}\big(1+O(\rho)\big).\qquad\blacksquare$$
+**Theorem E (debit dominance — `debit` policy only).** $(\mathrm{evict},l^{\ast},h^{\ast})$ is a candidate and by Lemma G the cheapest eviction, so
+
+$$\Delta_{\mathrm{debit}}\le\Delta_{\mathrm{evict}}(l^{\ast},h^{\ast})=p_{l^{\ast}}\big(1+O(\rho)\big).\qquad\blacksquare$$
+
 **The canonical policy does not satisfy this.** Measured max excess 0.
 
 **Theorem E′ (bounded forced debit — canonical).** Any gate-selected merge satisfies
+
 $$1-r=\frac{t}{1+r}\le t=2w_iw_j(1-G)\le\tfrac12(1-G),$$
+
 using $w_iw_j\le\tfrac14$; hence $\delta_{\mathrm{fuse}}\le\tfrac12\beta(1-G)\le\tfrac12$ **nat**. Sharper, from $t\le1/(2\beta)$:
+
 $$\delta_{\mathrm{fuse}}\le\beta\Big(1-\sqrt{1-\tfrac{1}{2\beta}}\Big)\xrightarrow[\beta\ \text{large}]{}\tfrac14.\qquad\blacksquare$$
+
 Measured: max 0.251641 ≤ sharp 0.251984 (β=16); 0.251400 ≤ 0.251529 (β=20.70).
 
 **Corollary (bounded override).** Per overflow, $\Delta_{\mathrm{canonical}}-\Delta_{\mathrm{debit}}\le\frac{A}{S}\delta_{\mathrm{fuse}}\le\tfrac12$ expected nat, since $A/S\le1$. The canonical policy pays at most half an expected nat more than the debit-optimal policy and preserves provenance eviction destroys.
 
-**Corollary (regime reduction).** If $\mathcal{R}=\emptyset$ the canonical policy *is* the debit policy; if additionally $\min\Delta_{\mathrm{fuse}}\ge\Delta_{\mathrm{evict}}(l^{*},h^{*})$ its trajectory equals streaming dose-ordered eviction exactly. **Measured bit-identical** at every tested capacity.
+**Corollary (regime reduction).** If $\mathcal{R}=\emptyset$ the canonical policy *is* the debit policy; if additionally $\min\Delta_{\mathrm{fuse}}\ge\Delta_{\mathrm{evict}}(l^{\ast},h^{\ast})$ its trajectory equals streaming dose-ordered eviction exactly. **Measured bit-identical** at every tested capacity.
 
 **Corollary (heavy-atom protection).** Eviction always removes the lighter member; the heavier atom's direction and dose are untouched — zero distortion and zero evidence inflation for high-probability targets.
 
 **Proposition H (null separability — new).** A single κ achieves perfect present/absent separation iff the **separation margin**
-$$\Sigma(\beta)\;=\;\inf_{\text{present}}\big(\beta c_t+\ell_t\big)\;-\;\sup_{\text{absent}}\max_j\big(\beta c_j+\ell_j\big)$$
-is positive; the admissible window is $[\,-\!\sup_{\text{absent}}\!\max_j(\cdot)+\beta\ \text{lower}\,]$ — explicitly, $\kappa\in(\sup_a\max_j(\beta c_j+\ell_j)-\beta,\ \inf_p(\beta c_t+\ell_t)-\beta)$. Σ is increasing in β when present targets carry higher cosine than absent maxima, but the *perfect*-separation margin is set by the worst-case pair. **Measured Σ < 0 in 4/4 LM configurations** (§23.5), and the β needed for acceptable overlap drives $\theta_{\mathrm{gate}}\to0$: the sharpness that fixes retrieval disables merging.
+
+$$\Sigma(\beta)\ =\ \inf_{\text{present}}\big(\beta c_t+\ell_t\big)\ -\ \sup_{\text{absent}}\max_j\big(\beta c_j+\ell_j\big)$$
+
+is positive; the admissible window is $[\ -\sup_{\text{absent}}\max_j(\cdot)+\beta\ \text{lower}\ ]$ — explicitly, $\kappa\in(\sup_a\max_j(\beta c_j+\ell_j)-\beta,\ \inf_p(\beta c_t+\ell_t)-\beta)$. Σ is increasing in β when present targets carry higher cosine than absent maxima, but the *perfect*-separation margin is set by the worst-case pair. **Measured Σ < 0 in 4/4 LM configurations** (§23.5), and the β needed for acceptable overlap drives $\theta_{\mathrm{gate}}\to0$: the sharpness that fixes retrieval disables merging.
 
 ## 9. Training and the transfer protocol
 Posterior CE at $u=q$ with the null class; labels map to the target's fused block; **evicted targets map to null**. No-match episodes required ($p_{\mathrm{absent}}=0.2$), else κ→−∞ is a free optimum.
 
-**Probe schedule.** P: cue-free CE, compression off, trainable $\omega,\Gamma,\kappa$. A: cue CE on compressed states, $C\sim U\{C_{\min},\ldots,T\}$, trainable $\beta,\kappa$. B: refine $\bar\varepsilon,\beta,\kappa$, law frozen.
+**Probe schedule.** P: cue-free CE, compression off, trainable $\omega,\Gamma,\kappa$. A: cue CE on compressed states, $C\sim U\lbrace C_{\min},\ldots,T\rbrace$, trainable $\beta,\kappa$. B: refine $\bar\varepsilon,\beta,\kappa$, law frozen.
 
 **Gradients.** Selection of pair, operation and gate branch is hard argmin with straight-through. Gradients flow through $\delta_{\mathrm{fuse}}$ (which enters $\ell'$) and surviving doses; $\delta_{\mathrm{evict}}$, the gate predicate and all argmins are selection-only and carry **no gradient**; the evict branch has no path through the deleted atom. Ledger bookkeeping detached. Gradient checks inside `no_grad` suites must be wrapped in `enable_grad`.
 
 **Transfer protocol — FALSIFIED as stated.** "Stage A/B on new states with the law frozen" is **insufficient** whenever the task's importance structure differs from the episodic law it was fit on. On LM states the κ window is empty and readout-only refitting cannot open it (§23.5). The law itself — Γ in particular — must be re-fit, or the task must supply an aligned importance signal.
 
-**Gate activity differs between training and deployment.** With $C\sim U\{4..20\}$ and $T=20$, small-C draws put near-duplicate sentences below $\theta_{\mathrm{gate}}$, so the gate fires and changes the gradient trajectory; at deployment capacity it is inert. Canonical and `debit` therefore yield **different checkpoints** even where they agree at evaluation — cross-version checkpoint comparisons are unpaired.
+**Gate activity differs between training and deployment.** With $C\sim U\lbrace 4..20\rbrace$ and $T=20$, small-C draws put near-duplicate sentences below $\theta_{\mathrm{gate}}$, so the gate fires and changes the gradient trajectory; at deployment capacity it is inert. Canonical and `debit` therefore yield **different checkpoints** even where they agree at evaluation — cross-version checkpoint comparisons are unpaired.
 
 ## 10. Episodes and generators
 $s_i\sim\mathrm{Exp}(1)$; arrivals $\mathrm{Exp}(1)$; $t_q=t_T+\mathrm{Exp}(1)$; target $\sim\mathrm{softmax}(\ln s-\lambda(t_q-t))$, λ=0.2; cue = random contiguous half-span; same-passage competitors; warn at $p_{\mathrm{true}}>0.99$.
 
-**Duplicate-heavy generator.** With probability $\rho_{\mathrm{dup}}$, $z_{\mathrm{new}}=\mathrm{normalize}(z_{\mathrm{prev}}+\sigma\xi)$, $\sigma=\tan(\theta^{*}/4)$; sweep $\rho_{\mathrm{dup}}\in\{0,0.25,0.5,0.75\}$. At β=20.70 copies sit at 0.130 rad (cos 0.992), inside $\theta_{\mathrm{gate}}=0.312$.
+**Duplicate-heavy generator.** With probability $\rho_{\mathrm{dup}}$, $z_{\mathrm{new}}=\mathrm{normalize}(z_{\mathrm{prev}}+\sigma\xi)$, $\sigma=\tan(\theta^{\ast}/4)$; sweep $\rho_{\mathrm{dup}}\in\lbrace 0,0.25,0.5,0.75\rbrace$. At β=20.70 copies sit at 0.130 rad (cos 0.992), inside $\theta_{\mathrm{gate}}=0.312$.
 
 **Document mode — two traps.** (i) *Document position is not time.* The learned Γ=0.1811 was fit on Exp(1) inter-arrivals; applied per sentence it makes the memory a recency buffer. Use Δt=0 for documents. (ii) *Uniform importance makes dose a proxy for reverse age* even at Δt=0, so non-mergeable sentences are evicted oldest-first regardless of salience. Importance must carry salience if position is not the intended prior.
 
@@ -311,7 +350,7 @@ All $O(1)$ in stream length for fixed $C,d$. Storage is $O(Cd+C^2)$; "O(1) memor
 
 **17.1 Comparators.** Decomposed present/absent for every method. **kNN + one train-fit threshold** is the like-for-like gate comparator; forced-commit kNN is not (its absent penalty makes aggregate comparison invalid). Beating claims are made on **present** trials; rejection claims on **absent**; both with paired SEs over episodes. At matched capacity, baselines prune the identical subset.
 
-**17.2–17.5 Batteries.** Retrieval battery; init arms R/A; identifiability protocol; ablations `--fuse_policy {resfirst, debit, ward, lightest, random, delta}`; capacity sweep $T_{\mathrm{big}}\in\{100,500,1000\}$, ≥5 seeds, per-C τ recalibration as a train-batch diagnostic only.
+**17.2–17.5 Batteries.** Retrieval battery; init arms R/A; identifiability protocol; ablations `--fuse_policy {resfirst, debit, ward, lightest, random, delta}`; capacity sweep $T_{\mathrm{big}}\in\lbrace 100,500,1000\rbrace$, ≥5 seeds, per-C τ recalibration as a train-batch diagnostic only.
 
 **17.6 Predictions and status.**
 
@@ -346,7 +385,7 @@ All $O(1)$ in stream length for fixed $C,d$. Storage is $O(Cd+C^2)$; "O(1) memor
 **Compress.** Gate-dead first; merge $\arg\min_{\mathcal{R}}\Delta_{\mathrm{fuse}}$ if $\mathcal{R}\ne\emptyset$; else $\arg\min\frac{A}{S}\min\big(\beta(1-r),\mathrm{softplus}(\ell_l-\ell_h)\big)$.
 **Gram.** $G_{ik}\leftarrow(w_iG_{ik}+w_jG_{jk})/r$, then $G_{ii}\leftarrow1$, then zero row/col $j$.
 **Retrieve.** Gibbs $F$; decide at $u=q$ ($\mathrm{gap}>\ln\tau$), then descend.
-**Limits.** $\theta_{\mathrm{gate}}=\arccos(1-1/\beta)$; $\theta^{*}=2\arccos(1-\ln2/\beta)$; $\delta_{\mathrm{fuse}}\le\tfrac12$ on $\mathcal{R}$; $\ell_c\ge\mathrm{logaddexp}(\mathrm{base})-\Lambda_c$; $\Sigma(\beta)>0$ for a working gate.
+**Limits.** $\theta_{\mathrm{gate}}=\arccos(1-1/\beta)$; $\theta^{\ast}=2\arccos(1-\ln2/\beta)$; $\delta_{\mathrm{fuse}}\le\tfrac12$ on $\mathcal{R}$; $\ell_c\ge\mathrm{logaddexp}(\mathrm{base})-\Lambda_c$; $\Sigma(\beta)>0$ for a working gate.
 **Train.** Probe P→A→B; τ once; straight-through over pairs, operations and gate.
 
 ## 19. Measured results
@@ -471,7 +510,9 @@ At ρ=0.75: `topk−debit` +0.029259 ± 0.003466 (+8.44σ); `ward−debit` −0.
 ## 23. Language-model interface (MEASURED IN PART)
 
 **23.1 Latent and read — algebraic, unit-verified.** $(\mu_c,\ell_c)\in\mathbb{R}^{C\times(d+1)}$; the Gibbs posterior at $u=q$ is one cross-attention head with tied key/value,
+
 $$u=\sum_c\mathrm{softmax}_c\big(\beta q\cdot\mu_c+\ell_c\big)\mu_c+p_0q,$$
+
 C memory tokens, keys/values $W_K\mu_c,W_V\mu_c$, logit bias $\ell_c$ (a learned per-token ALiBi), null token bias κ, gate as residual mix $g=\sigma(\mathrm{gap}-\ln\tau)$. With identity projections this equals the Gibbs gradient at $u=q$ to <1e−12.
 
 **23.2 Geometry precondition — MEASURED.** GPT-2, 256 tokens, gate window cos ≥ 1−1/β:
@@ -531,7 +572,9 @@ Present targets are **old** (ℓ ≈ −17), absent-max is **recent** (ℓ ≈ �
 ---
 
 **End of consolidated spec v2.3.2.** One gate, one comparison, zero new parameters:
+
 $$\text{merge if }\beta(1-G)\le1,\quad\text{else}\quad \arg\min_{(i,j)}\frac{A}{S}\min\big(\beta(1-r),\ \mathrm{softplus}(\ell_l-\ell_h)\big).$$
+
 The override costs at most half a nat and buys back provenance. The ledger is an audit, not an objective. The compression claims are measured on two devices; the retrieval-superiority claims are withdrawn; and the LM prior's failure to transfer is characterized by a signed margin rather than a caveat.
 
 **Next experiment worth running.** Re-fit Γ on the LM recall task and check whether Σ(β) turns positive. Proposition H says it should if the dose ordering stops fighting the task; §9's transfer protocol says the law must be re-fit for that. That is the one open question where a new positive claim is available.
