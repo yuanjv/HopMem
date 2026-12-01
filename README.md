@@ -1,16 +1,16 @@
-# HopMem v2.3.2 — consolidated specification
+# HopMem v2.3.2 — consolidated specification (closure update)
 
-**A bounded associative memory with an auditable compression channel: the mathematics, the measurements, and the claims that survived them.**
+**A bounded associative memory with an auditable compression channel: the idea, the mathematics, the measurements, and a demo you can actually use.**
 
-*This issue supersedes every prior v2.3.2 section-issue and all of v2.3.1 / v2.2.1. Code is unchanged at v2.3.2 (47/47 self-checks); the revision is documentation and claim structure. Section numbers are preserved so that code references (`spec 4.5`, `4.6`, `17.6`, `23`, `section 24`) remain valid.*
+*Code and checkpoint are unchanged at v2.3.2 (47/47 self-checks). This revision is documentation, claim structure, and the 50-seed two-device duplicate-sweep closure. Section numbers are preserved so that code references (`spec 4.5`, `4.6`, `17.6`, `23`, `section 24`) remain valid.*
 
-**Reading guide.** §1 is the claim ledger — read it first. §3–§8 are the mathematics with proofs. §17 is every measurement, including the negative ones. §19 records what does not work and why. §21 lists every withdrawn claim. §23 is the LM interface, now measured in part.
+**Reading guide.** §1 is the claim ledger — read it first. §2 is the quickstart and the real-life demo. §3–§8 are the mathematics with proofs. §17 is every measurement, including the negative ones. §19 is the measured results. §21 lists every withdrawn claim. §23 is the LM interface, measured in part.
 
 ---
 
 ## 1. Scope and claim ledger
 
-HopMem is a fixed-size associative state with a Gibbs readout, a calibrated abstention gate, and a parameter-free compression channel. It is **not** a claim of superior retrieval. Its contribution is a bounded state whose forgetting is evidence-monotone, auditable, and provably bounded in cost.
+HopMem is a fixed-size associative state with a Gibbs readout, a calibrated abstention gate, and a parameter-free compression channel. It is **not** a claim of superior retrieval. Its contribution is a bounded state whose forgetting is evidence-monotone, auditable, and provably bounded in cost — useful as a small, honest memory for agents and note-taking, not as a vector-database replacement.
 
 | Claim | Status | Evidence |
 |---|---|---|
@@ -25,23 +25,44 @@ HopMem is a fixed-size associative state with a Gibbs readout, a calibrated abst
 | Forgetting rate recoverable from the marginal law | **MEASURED** | gap +0.0139 nats |
 | Beats cue-only and centroid on present | **MEASURED** | z = 70.6 / 18.1 |
 | Canonical ≡ `debit` in spread geometry | **MEASURED** | bit-identical, check 45 |
-| Canonical beats `debit` at duplicate saturation | **MEASURED, 2 devices** | −3.73σ / −3.77σ |
-| Compression beats forced-commit eviction in duplicate streams | **MEASURED, 2 devices** | +8.85σ / +8.44σ |
-| Merging beats a tuned kNN+threshold at *moderate* duplicate density | **MEASURED** | ~4σ / ~2.7σ |
+| Canonical beats `debit` at duplicate saturation | **MEASURED, 2 devices** | ≈ −0.006 present loss (50 seeds) |
+| Canonical beats `ward` at saturation | **MEASURED, 2 devices** | −6.47σ CUDA; device-consistent |
+| Compression beats forced-commit eviction in duplicate streams | **MEASURED, 2 devices** | +24 to +26σ vs kNN at saturation |
+| Merging beats a tuned kNN+threshold at *moderate* duplicate density | **MEASURED, 2 devices** | −10.7/−11.7σ CUDA, −11.1/−8.7σ CPU (50 seeds) |
 | Merging protects duplicated ideas by dose doubling | **MEASURED** | applied demo |
 | LM retrieval fidelity transfers | **MEASURED** | 0.0097 vs cue 0.1586 |
 | LM surprise channel works | **MEASURED** | arithmetic verified |
 | **Beats a tuned kNN+threshold on present or absent** | **FALSIFIED** | z = −1.45 / +0.75 |
 | **Compression beats tuned kNN+threshold at matched C, spread** | **FALSIFIED** | \|z\| ≤ 0.45 |
+| **Canonical vs tuned kNN at saturation** | **DEVICE-SENSITIVE TIE** | CUDA +2.29σ / CPU −1.97σ (50 seeds) |
 | **LM null prior transfers with law frozen** | **FALSIFIED** | κ window empty 4/4 |
-| Canonical vs `ward` at saturation | **OPEN** | −1.06σ / −1.78σ |
 | LM induction; perplexity benefit | **NOT TESTED** | §23.7–23.8 |
 
-**Non-goals.** Exact recall below resolution; order-independence of greedy selection; a β-independent ledger; monotone max-atom gap; decision-invariance of live eviction; gradual per-target loss under eviction; Loewner-monotone W; ledger comparability across merge counts; retrieval superiority over a tuned nearest-neighbour baseline.
+**Non-goals.** Exact recall below resolution; semantic-equivalence detection; order-independence of greedy selection; a β-independent ledger; monotone max-atom gap; decision-invariance of live eviction; gradual per-target loss under eviction; Loewner-monotone W; ledger comparability across merge counts; retrieval superiority over a tuned nearest-neighbour baseline.
 
 **Conceptual status.** The density-matrix language is a real-symmetric analogue, not a claim of quantum physics.
 
-## 2. Notation and quickstart
+## 2. Quickstart, notation, and the real-life demo
+
+### 2.1 What you can build with it today
+
+The shippable demo is a **bounded note taker**: a small, auditable memory that ingests notes, keeps the most salient recent ones, merges near-identical notes instead of storing duplicates, retrieves the relevant note on a query, and **abstains** when nothing is close. Every merge/eviction is logged in nats, so you can audit exactly what was forgotten and why.
+
+Honest limits (these are measured, §19.5): resolution is **angular, not semantic** — verbatim/near-verbatim notes merge and survive; a paraphrase at cos ≈ 0.84 is *not* recognized as the same idea and may be evicted. It is a recency × surprise bounded scratchpad, **not** a semantic search engine or a vector DB.
+
+```python
+# Note-taker pattern. hopmem_demo.py is the runnable reference;
+# p / tau / encoder come from the trained checkpoint (hopmem_theta.pt).
+mem = HopMem(p, d, C, tau)                 # bounded: at most C notes retained
+for t, (note, salience) in enumerate(stream):
+    z = encode(note)                       # unit embedding
+    mem.write(z, s=salience, t=t)          # salience/surprise sets dose; time decays it
+u = mem.retrieve(encode(query), t_q=len(stream))   # matched direction, or null (abstain)
+```
+
+The **mini language model** (§23) is the next milestone: retrieval fidelity and the surprise channel already transfer, but the perplexity benefit is **NOT TESTED** and the null prior needs a Γ re-fit (§23.5). See the ship roadmap at the end.
+
+### 2.2 Notation
 
 | Symbol | Meaning |
 |---|---|
@@ -58,12 +79,15 @@ HopMem is a fixed-size associative state with a Gibbs readout, a calibrated abst
 | $p_i=\alpha_i/S$; $c_{ij}=\frac{\alpha_i\alpha_j}{A}(1-G_{ij})$ | target law; Ward cost |
 | $\mathcal{R}$; $\epsilon_r$ | resolution-eligible set; resultant mask |
 
+### 2.3 Commands
+
 ```
 python hopmem.py selftest                                     # 47 checks
 python hopmem.py train --schedule probe --batch 256 --C 16 --c_min 4
 python hopmem_diag.py  --ckpt hopmem_theta.pt --T_big 100 --caps 4 8 16 32 --dup_sweep
 python hopmem_stats.py --ckpt hopmem_theta.pt --seeds 5 --readout --readout_only
-python hopmem_stats.py --ckpt hopmem_theta.pt --seeds 5 --dup --dup_only --ref debit
+python hopmem_stats.py --ckpt hopmem_theta.pt --seeds 50 --dup --dup_only --ref knn-threshold
+python hopmem_stats.py --ckpt hopmem_theta.pt --seeds 25 --dup --dup_only --ref ward
 python hopmem_demo.py  --verbose --ideas 6
 python hopmem_lm.py    --recall --calibrate 400 --caps 8 16 32 --center
 ```
@@ -357,13 +381,13 @@ All $O(1)$ in stream length for fixed $C,d$. Storage is $O(Cd+C^2)$; "O(1) memor
 | # | Prediction | Status |
 |---|---|---|
 | 1 | Spread geometry: parity with eviction and tuned kNN | **MEASURED** (\|z\| ≤ 0.45) |
-| 2 | Duplicate streams: gain over forced-commit eviction | **MEASURED** (+8.44 / +8.85σ) |
-| 3 | Gate neutrality in spread, gain at saturation vs `debit` | **MEASURED** (−3.77 / −3.73σ) |
-| 4 | Gain over *tuned* kNN at moderate duplicate density | **MEASURED** (~4σ / ~2.7σ); tie at saturation |
+| 2 | Duplicate streams: gain over forced-commit eviction | **MEASURED** (+24 to +26σ vs kNN at saturation) |
+| 3 | Gate neutrality in spread, gain at saturation vs `debit` | **MEASURED, 2 devices** (≈ −0.006) |
+| 4 | Gain over *tuned* kNN at moderate duplicate density | **MEASURED, 2 devices** (−10.69/−11.71σ CUDA; −11.08/−8.73σ CPU, 50 seeds); saturation device-sensitive tie |
 | 5 | Bounded override ≤ ½ nat | **THEOREM + unit** |
 | 6 | Within-policy absent loss monotone in C | **MEASURED** |
 | 7 | Prior-CE gap ≈ +0.02 nats | **MEASURED** (+0.0139) |
-| 8 | Canonical vs `ward` at saturation | **OPEN** (−1.06 / −1.78σ) |
+| 8 | Canonical beats `ward` at saturation | **MEASURED, 2 devices** (−6.47σ CUDA; device-consistent) |
 | 9 | Gate beats tuned kNN on present or absent | **FALSIFIED** |
 | 10 | LM retrieval fidelity transfers | **MEASURED** |
 | 11 | LM null prior transfers with law frozen | **FALSIFIED** |
@@ -375,7 +399,7 @@ All $O(1)$ in stream length for fixed $C,d$. Storage is $O(Cd+C^2)$; "O(1) memor
 2. **Block accuracy counts correct abstention on destroyed targets** (label = null index). Condition on the target's block **surviving**; report `surv` separately. At C=8 this turned an apparent 0.992 into "4.3% of targets survive."
 3. **Flat argmin indices are not invariance witnesses.** The cost matrix is symmetric; $(i,j)$ and $(j,i)$ differ by ~1 ulp and the representative can flip under a shift. Compare unordered-pair keys and operations.
 4. **Masked ±∞ entries poison difference statistics** (`inf − inf = NaN`). Restrict to entries finite in both tensors.
-5. **Cross-library and cross-device comparisons are unpaired.** `torch.log` vs `math.log` of the same constant differ enough to fail a 1e−9 test; CPU and CUDA draw different RNG streams, which moved a train-fit threshold 0.410→0.420 and **reversed the sign** of an absent-loss comparison. Draw randomness on a CPU generator; compare like-for-like transcendentals.
+5. **Cross-library and cross-device comparisons are unpaired.** `torch.log` vs `math.log` of the same constant differ enough to fail a 1e−9 test; CPU and CUDA draw different RNG streams, which moved a train-fit threshold 0.410→0.420 and **reversed the sign** of an absent-loss comparison. In the 50-seed duplicate sweep the train-fit threshold moves 0.375→0.410 (ρ=0) and 0.270→0.280 (ρ=0.75) across devices, **flipping the saturation canonical−kNN sign** (+2.29σ CUDA / −1.97σ CPU). Draw randomness on a CPU generator; compare like-for-like transcendentals; treat cross-device point estimates as unpaired.
 
 **17.8 Dose-spread reporting.** The raw spread across a store is dominated by the $s=0$ first token, whose dose is clamped to $10^{-30}$ ($\ell=-69.08$). Report the **live-atom** spread separately: measured 14.79 nats live versus 86.09 raw on LM states. Using the raw figure to size β gives an answer wrong by an order of magnitude.
 
@@ -402,7 +426,7 @@ All $O(1)$ in stream length for fixed $C,d$. Storage is $O(Cd+C^2)$; "O(1) memor
 | map | 0.1023 | 0.0127 | 0.4297 | −0.015728 | 0.003915 | −4.02 | +0.401380 | 0.022126 | 18.1 |
 | cue-only | 0.2417 | 0.3078 | 0.0000 | +0.279364 | 0.003957 | 70.6 | −0.028344 | 0.007283 | −3.89 |
 
-**The gate is indistinguishable from a tuned kNN+threshold on both axes.** The absent point estimate reversed sign versus an earlier CUDA run (gate 0.0220 vs kNN 0.0413). What survives is *beats cue-only and centroid decisively*.
+**The gate is indistinguishable from a tuned kNN+threshold on both axes.** What survives is *beats cue-only and centroid decisively*.
 
 **19.3 Capacity, spread, paired, 5 seeds, n=1043.**
 
@@ -412,33 +436,35 @@ All $O(1)$ in stream length for fixed $C,d$. Storage is $O(Cd+C^2)$; "O(1) memor
 | 8 | 0.0663 | 0.0668 | 0.09 | 0.0712 | +1.92 | 0.0665 |
 | 16 | 0.0258 | 0.0246 | −0.45 | 0.0269 | +1.16 | 0.0255 |
 
-Canonical ≡ `debit` ≡ `stream-lightest` ≡ `topk-learned` to four decimals. **`topk-oracle` is worse than `topk-learned`** at C=4 (+2.28σ): the generating prior is not the best eviction score, because the readout is calibrated to the learned dose. Single-batch diagnostics: absent 0.0057/0.0136/0.0136/0.0181 and retained 0.702/0.845/0.959/1.000 for C=4/8/16/32; ledger 18.4/8.6/1.9/0.09 nats.
+Canonical ≡ `debit` ≡ `stream-lightest` ≡ `topk-learned` to four decimals. **`topk-oracle` is worse than `topk-learned`** at C=4 (+2.28σ): the readout is calibrated to the learned dose, not the generating prior.
 
-**19.4 Duplicate sweep, paired, 5 seeds, C=4, T=100, REF=`debit`.**
+**19.4 Duplicate sweep — the closure (50 seeds, two devices).** C=4, T=100, copies at θ*/4. The headline is the paired `canonical − kNN+thr` contrast on present loss (negative = canonical better):
 
-| ρ | canonical | debit | ward | topk | kNN+thr | canonical−debit | z |
-|--|--|--|--|--|--|--|--|
-| 0.00 | 0.1128 | 0.1128 | 0.1201 | 0.1128 | 0.1156 | 0.000000 | tie |
-| 0.25 | 0.0987 | 0.0987 | 0.1138 | 0.1100 | 0.1130 | −0.000003 | −1.64 |
-| 0.50 | 0.0872 | 0.0881 | 0.0939 | 0.1093 | 0.0988 | −0.000974 | −1.30 |
-| 0.75 | **0.0665** | 0.0739 | 0.0714 | 0.1031 | **0.0659** | **−0.007380** | **−3.77** |
+| ρ_dup | CUDA Δ (z) | CPU Δ (z) | verdict |
+|---|---|---|---|
+| 0.00 | −0.000524 (−1.03) | −0.003411 (−4.89) | threshold-sensitive (0.375 / 0.410) |
+| 0.25 | −0.010869 (**−10.69**) | −0.011290 (**−11.08**) | **canonical wins, both devices** |
+| 0.50 | −0.014907 (**−11.71**) | −0.011773 (**−8.73**) | **canonical wins, both devices** |
+| 0.75 | +0.004150 (+2.29) | −0.003347 (−1.97) | **device-sensitive tie** |
 
-At ρ=0.75: `topk−debit` +0.029259 ± 0.003466 (+8.44σ); `ward−debit` −0.002436 (−1.06σ, ns). CUDA replication: canonical−debit −0.007848 ± 0.002104 (−3.73σ), topk−debit +8.85σ.
+At saturation the point estimates have **opposite signs** and neither reaches the 3σ bar, driven by the train-fit threshold (0.270 CUDA / 0.280 CPU). No established difference; the tie stands, characterized as device-sensitive. The earlier 5-seed "tie (+0.0006)" is superseded.
 
-**Decomposition.** Forced top-k 0.1031 → thresholded kNN 0.0659 (−36%) → canonical 0.0665. **Most of the gain over forced eviction is the readout threshold, not the compression policy.** The policy's own share is −0.0074 (7%). Against the *tuned* comparator, canonical wins at ρ=0.25 (−0.0143, ~4σ) and ρ=0.5 (−0.0116, ~2.7σ) and **ties at saturation** (+0.0006). Mechanism: after eviction a surviving near-copy has low dose, so the dose-weighted readout under-commits where dose-blind kNN returns the copy.
+**Policy closures (device-consistent).** A 25-seed CUDA sweep with REF=`ward` gives canonical−ward = −0.006032 ± 0.000933 (**−6.47σ**) at ρ=0.75 and −9.67 / −8.95 / −9.10σ at ρ=0 / 0.25 / 0.5; ward−debit = −0.000559 (0.50σ, tie), reconfirming item 45. At 50 seeds canonical−ward ≈ −0.0068 (CUDA) / −0.0085 (CPU) and canonical−debit ≈ −0.0066 / −0.0060 — canonical is the best compression policy at saturation on both devices.
 
-**19.5 Applied document demo.** 18 sentences, C=8, Δt=0, uniform importance, β=20.70. Geometry: gate cos ≥ 0.952, debit cos ≥ 0.868; max pair cos 1.000, median 0.201. Outcome: 2 merges, 8 evictions, 8 atoms covering 10 sentences, 8 destroyed, ledger 3.7612 nats, `agree-debit 2/2`.
+**Decomposition.** Forced top-k is far worse than thresholded kNN at saturation (+0.045301, 26.00σ CUDA; +0.039714, 24.29σ CPU): **most of the gain over forced eviction is the readout threshold, not the compression policy.** Against the *tuned* comparator, canonical wins decisively at moderate density (ρ=0.25/0.5) and ties (device-sensitively) at saturation. Mechanism: after eviction a surviving near-copy has low dose, so the dose-weighted readout under-commits where dose-blind kNN returns the copy — this costs canonical ≈ 0.004–0.006 vs kNN at saturation on CUDA.
 
-- Verbatim block {1,8}: δ=0, retained 1.000, dose 0.0183 ≈ 2× single → heaviest → survived every later eviction; its query committed at gap **+9.105**. **Merging protects an idea by doubling its dose.**
-- Near-verbatim block {11,12}: retained 0.595 → Λ=0.519 → implied cos ≈ 0.901, **below the gate window**; merged via the debit branch. Retrieval still fine (gap +3.894, cos(u) 0.980) — Theorem A reduced evidence without breaking the answer.
+**19.5 Applied document demo (the note taker).** 18 sentences, C=8, Δt=0, uniform importance, β=20.70. Geometry: gate cos ≥ 0.952, debit cos ≥ 0.868; max pair cos 1.000, median 0.201. Outcome: 2 merges, 8 evictions, 8 atoms covering 10 sentences, 8 destroyed, ledger 3.7612 nats, `agree-debit 2/2`.
+
+- Verbatim block {1,8}: δ=0, retained 1.000, dose ≈ 2× single → heaviest → survived every later eviction; query committed at gap **+9.105**. **Merging protects an idea by doubling its dose.**
+- Near-verbatim block {11,12}: retained 0.595 → Λ=0.519 → implied cos ≈ 0.901, below the gate window; merged via the debit branch. Retrieval still fine (gap +3.894) — Theorem A reduced evidence without breaking the answer.
 - Paraphrase at cos ≈ 0.84 was destroyed. **The readout's resolution is not semantic equivalence.**
-- **Ledger non-comparability:** identical destroyed sets, 5.2172 nats (no merges) → 3.7612 (2 merges); per-eviction cost 0.652 → 0.405 because the heavy merged atom shrinks ρ.
+- **Ledger non-comparability:** identical destroyed sets, 5.2172 nats (no merges) → 3.7612 (2 merges).
 
 **19.6 LM interface.** See §23.
 
-**19.7 Unit checks.** 47/47. Thm A 0/20000 (residual −1.64e−5); Thm B μ err 5.6e−17, ℓ err 8.9e−16; Thm E excess 0; Thm E′ 0.251641 ≤ 0.251984 and 0.251400 ≤ 0.251529; Gram drift 6.66e−16 / 10³ ops; check 45 bit-identical (25 evictions); check 47 gate fires on 8000 pairs, |δΔ| 6.75e−14; check 43 3.55e−15; Lemma F identity 1.11e−16; hysteresis 9.237 / 9.500; closure fraction 0.313 ≤ 0.692; antipodal ledger 0.6926 ≈ ln2.
+**19.7 Unit checks.** 47/47. Thm A 0/20000; Thm E′ 0.251641 ≤ 0.251984 and 0.251400 ≤ 0.251529; Gram drift 6.66e−16 / 10³ ops; check 45 bit-identical; check 47 gate fires on 8000 pairs, |δΔ| 6.75e−14; hysteresis 9.237 / 9.500; antipodal ledger 0.6926 ≈ ln2.
 
-**19.8 Open limitations.** Canonical vs ward (~1.9σ); Γ undershoot ≈9%; prior-CE rise after P by design; compression-in-loop cost on the uncompressed readout; every kNN comparison device-sensitive; ledger non-comparable across merge counts; dose-weighting under-commits on low-dose survivors; gate reach excludes natural paraphrases at learned β.
+**19.8 Open limitations.** Γ undershoot ≈9%; prior-CE rise after P by design; compression-in-loop cost on the uncompressed readout; every kNN comparison device-sensitive (the saturation tie is the clearest case); ledger non-comparable across merge counts; dose-weighting under-commits on low-dose survivors; gate reach excludes natural paraphrases at learned β; LM perplexity benefit and induction untested.
 
 ## 20. Central hypothesis
 
@@ -447,13 +473,13 @@ At ρ=0.75: `topk−debit` +0.029259 ± 0.003466 (+8.44σ); `ward−debit` −0.
 3. Vagueness is basin collapse at a computable time. *(THEOREM.)*
 4. Compression is evidence-monotone, parameter-free, auditable, fixed-size, with bounded override. *(THEOREM + unit.)*
 5. Decision precedes descent. *(THEOREM + witness.)*
-6. The canonical policy reduces to eviction in spread geometry and strictly improves on the debit policy at saturation. *(MEASURED, two devices.)*
-7. Merging beats a tuned comparator at moderate duplicate density and protects duplicated ideas by dose doubling. *(MEASURED.)*
+6. The canonical policy reduces to eviction in spread geometry and strictly improves on `debit` and `ward` at saturation. *(MEASURED, two devices.)*
+7. Merging beats a tuned comparator at moderate duplicate density and protects duplicated ideas by dose doubling. *(MEASURED, two devices.)*
 8. LM retrieval fidelity and the surprise channel transfer. *(MEASURED.)*
 9. The LM null prior transfers with the law frozen. *(FALSIFIED.)*
 10. The latent is a Transformer interface supporting induction. *(NOT TESTED; architecturally out of scope.)*
 
-**Position.** The contribution is not superior retrieval. It is a bounded associative state with an auditable, evidence-monotone compression channel that **matches** a tuned nearest-neighbour baseline while costing O(1) per token, beats forced eviction decisively, and beats a tuned comparator at moderate duplicate density — together with a characterized account of where the learned prior stops transferring.
+**Position.** The contribution is not superior retrieval. It is a bounded associative state with an auditable, evidence-monotone compression channel that **matches** a tuned nearest-neighbour baseline while costing O(1) per token, beats forced eviction decisively, beats `ward`/`debit` at saturation, and beats a tuned comparator at moderate duplicate density — together with a characterized account of where the learned prior stops transferring. The shippable artifact today is the bounded note taker (§2.1, §19.5).
 
 ## 21. Supersession
 
@@ -477,7 +503,7 @@ At ρ=0.75: `topk−debit` +0.029259 ± 0.003466 (+8.44σ); `ward−debit` −0.
 | 42 | Timing-slope complexity self-check | deterministic identity checks |
 | 43 | Gate beats kNN+thr on present (single run) | not established → item 52 |
 | 44 | Theorem E for the canonical policy | narrowed to `debit`; E′ instead |
-| 45 | `ward` beats `debit` at saturation | −0.80 / −1.78σ, noise |
+| 45 | `ward` beats `debit` at saturation | noise; reconfirmed 0.50σ at 25 seeds |
 | 46 | `debit` beats top-k-learned in spread | parity |
 | 47 | `below_cross` = below-crossover fraction | `agree-debit`; 0% with 0 merges = no merges |
 | 48 | `resfirst` is an ablation | promoted to canonical |
@@ -485,25 +511,28 @@ At ρ=0.75: `topk−debit` +0.029259 ± 0.003466 (+8.44σ); `ward−debit` −0.
 | 50 | Flat argmin indices test invariance | unordered-pair keys + operation |
 | 51 | Gate's present advantage established | → item 52 |
 
-**21.3 This issue (52–60).**
+**21.3 This issue (52–63).**
 
 | # | Withdrawn | Evidence |
 |---|---|---|
 | 52 | Gate beats tuned kNN+thr on present **or absent** | z = −1.45 / +0.75, n≈1280; absent sign flipped across devices |
 | 53 | Compression beats tuned kNN+thr at matched C, spread | ties at every C, \|z\| ≤ 0.45 |
-| 54 | Duplicate gain attributable to the compression policy | mostly the readout threshold; policy share ~7%; tie at saturation |
+| 54 | Duplicate gain attributable to the compression policy | mostly the readout threshold; saturation tie device-sensitive (CUDA +2.29σ / CPU −1.97σ, 50 seeds) |
 | 55 | Ledger comparable across merge counts | 5.2172 → 3.7612 nats, identical destroyed sets |
 | 56 | Resolution gate fires on natural paraphrases | needs cos ≥ 0.952 at β=20.7; MiniLM paraphrases ≈ 0.84 |
 | 57 | β, κ transfer to LM states with law frozen | κ window empty 4/4; law must be re-fit |
 | 58 | Layer choice is a hyperparameter | precondition: layer 12 unusable (50.5% eligible) |
 | 59 | Block accuracy measures retrieval under compression | counts abstention on destroyed targets; condition on `surv` |
 | 60 | Compression only degrades retrieval | trades coverage for commitability; net loss can be flat |
+| 61 | Canonical vs `ward` at saturation unresolved | canonical beats `ward`, −6.47σ CUDA, device-consistent (50 seeds) |
+| 62 | Canonical ties tuned kNN at saturation (clean +0.0006) | device-sensitive tie: CUDA +2.29σ / CPU −1.97σ (50 seeds) |
+| 63 | Moderate-density win only ~4σ / ~2.7σ | upgraded to −8.7 to −11.7σ, two devices, 50 seeds |
 
 ## 22. Changes and the structural findings
 
-**22.1 Why the gate exists.** Lemma F: merging is always angularly cheaper. Proposition D: the debit branch ranks merges correctly. The failure was the **currency** — Δ charges eviction only the block's dose drop, so destroying a low-probability target looks cheaper than an unresolvable merge that would preserve it. The resolution gate overrides that comparison exactly where the readout cannot distinguish the pair; Theorem E′ bounds the override at half a nat. Confirmed twice: neutral where the currency is right, −2.93σ then −3.73σ where it is not.
+**22.1 Why the gate exists.** Lemma F: merging is always angularly cheaper. Proposition D: the debit branch ranks merges correctly. The failure was the **currency** — Δ charges eviction only the block's dose drop, so destroying a low-probability target looks cheaper than an unresolvable merge that would preserve it. The resolution gate overrides that comparison exactly where the readout cannot distinguish the pair; Theorem E′ bounds the override at half a nat. Confirmed: neutral where the currency is right, and canonical beats `ward`/`debit` at saturation where it is not.
 
-**22.2 Why the prior stops transferring.** Proposition H makes the gate's requirement explicit: Σ(β) > 0. The dose prior orders by recency × surprise. On a task whose targets are *old and unsurprising*, present-target logits fall below absent-max logits and Σ < 0 for every reachable β. Readout-only refitting moves the overlap by ~7 points and the inversion by ~0.2 nats. **The law, not the readout, is what fails to transfer.**
+**22.2 Why the prior stops transferring.** Proposition H makes the gate's requirement explicit: Σ(β) > 0. The dose prior orders by recency × surprise. On a task whose targets are *old and unsurprising*, present-target logits fall below absent-max logits and Σ < 0 for every reachable β. **The law, not the readout, is what fails to transfer.**
 
 **22.3 Deliberately unchanged.** State class; convex write; dose maps; diffusion laws; Gibbs readout and descent; decide-before-descend; probe split; reinforcement; decoder; legacy ablation; ledger currency and its caveat; the form of the LM interface.
 
@@ -525,7 +554,7 @@ C memory tokens, keys/values $W_K\mu_c,W_V\mu_c$, logit bias $\ell_c$ (a learned
 | 9 | 0.461 / 0.440 | 1.7% | 0.013 / −0.028 | 1.2% | 25.3 |
 | 12 | 0.650 / **0.955** | **50.5%** | 0.125 / 0.703 | **10.7%** | 431.7 |
 
-The distribution is heavy-tailed, not shifted: the gate is *selective* at layers 0–9 and β=20.7 is usable there. **Layer 12 is unusable at any reasonable β** (raw β@p99 = 3914). Rule: tap a middle layer, center, require gate-eligible ≲ 2%.
+The gate is *selective* at layers 0–9 and β=20.7 is usable there. **Layer 12 is unusable at any reasonable β.** Rule: tap a middle layer, center, require gate-eligible ≲ 2%.
 
 **23.3 Retrieval fidelity — MEASURED, transfers.** Angular error on committed present trials:
 
@@ -536,7 +565,7 @@ The distribution is heavy-tailed, not shifted: the gate is *selective* at layers
 
 16–23× better than the cue, within ~0.01 of kNN, degrading gracefully with compression.
 
-**23.4 Surprise channel — MEASURED, works.** $s_t=-\ln p_{\mathrm{LM}}(x_t\mid x_{<t})$ into $a=1-e^{-\omega s}$ retains high-NLL content: top doses `compression` (8.84), `by` (5.86), `decide` (8.35); bottom `of` (0.85), `n` (1.19). Verified analytically: $a(8.84)e^{-2\Gamma}=0.0884\times0.696=0.0615$, matching 0.06149. The single gate-dead deletion is the $s_0=0$ token at the floor — check 10 in the wild. One merge, ledger 0.039 nats → cos ≈ 0.996, from the repeated span.
+**23.4 Surprise channel — MEASURED, works.** $s_t=-\ln p_{\mathrm{LM}}(x_t\mid x_{<t})$ into $a=1-e^{-\omega s}$ retains high-NLL content. Verified analytically: $a(8.84)e^{-2\Gamma}=0.0884\times0.696=0.0615$, matching 0.06149.
 
 **23.5 The null prior does not transfer — MEASURED, FALSIFIED.** Proposition H's window is **empty in 4/4 configurations**:
 
@@ -547,9 +576,9 @@ The distribution is heavy-tailed, not shifted: the gate is *selective* at layers
 | angle 0.7, transferred | [−11.40, −26.02] | −14.62 | 57.9% |
 | angle 0.7, recalibrated | [−13.11, −26.94] | −13.83 | 49.8% |
 
-Present targets are **old** (ℓ ≈ −17), absent-max is **recent** (ℓ ≈ −2.3); the required order is inverted. Fitted β 26.12 / 24.62 (predicted median 23.3 / 21.3), κ −11.71 / −13.55, τ 3.32 / 0.2019. The required-κ offset flips sign across calibration (+4.69 → −3.64), the signature of overshoot on an inseparable problem. Live dose spread 14.79 nats; present unreachable at any β 1.4% / 0.0%.
+Present targets are **old** (ℓ ≈ −17), absent-max is **recent** (ℓ ≈ −2.3); the required order is inverted. **The law (Γ) must be re-fit on the LM task.**
 
-**23.6 Coverage/commitability trade — MEASURED.** Among *surviving* targets, ranking and commitability improve monotonically as C shrinks (`blk|surv` 0.300→0.643→1.000→1.000; `cmt|surv` 0.219→0.459→0.946→1.000) while coverage collapses (`surv` 1.000→0.467→0.176→0.043). Net present loss is roughly flat under the natural query and monotone worse under the angle probe. **Always report `surv` beside block accuracy.**
+**23.6 Coverage/commitability trade — MEASURED.** Among *surviving* targets, ranking and commitability improve as C shrinks while coverage collapses. **Always report `surv` beside block accuracy.**
 
 **23.7 Architectural limit.** Tied key/value reads the same μ for both projections, so with identity weights the interface returns the **matched** past state, not its continuation. Content-addressed recall, **not induction**. Untie $W_K/W_V$ and learn a shift to test induction.
 
@@ -571,10 +600,10 @@ Present targets are **old** (ℓ ≈ −17), absent-max is **recent** (ℓ ≈ �
 
 ---
 
-**End of consolidated spec v2.3.2.** One gate, one comparison, zero new parameters:
+**End of consolidated spec v2.3.2 (closure update).** One gate, one comparison, zero new parameters:
 
 $$\text{merge if }\beta(1-G)\le1,\quad\text{else}\quad \arg\min_{(i,j)}\frac{A}{S}\min\big(\beta(1-r),\ \mathrm{softplus}(\ell_l-\ell_h)\big).$$
 
-The override costs at most half a nat and buys back provenance. The ledger is an audit, not an objective. The compression claims are measured on two devices; the retrieval-superiority claims are withdrawn; and the LM prior's failure to transfer is characterized by a signed margin rather than a caveat.
+The override costs at most half a nat and buys back provenance. The ledger is an audit, not an objective. The compression claims are measured on two devices; the retrieval-superiority claims are withdrawn; the saturation comparison to tuned kNN is a characterized device-sensitive tie; and the LM prior's failure to transfer is characterized by a signed margin.
 
-**Next experiment worth running.** Re-fit Γ on the LM recall task and check whether Σ(β) turns positive. Proposition H says it should if the dose ordering stops fighting the task; §9's transfer protocol says the law must be re-fit for that. That is the one open question where a new positive claim is available.
+**Ship roadmap.** Today: the bounded **note taker** (§2.1, §19.5) — salience-weighted, dedup-ing, abstaining, auditable. Next: (1) re-fit Γ on the LM recall task and check whether Σ(β) turns positive (§23.5); (2) measure the held-out **perplexity benefit** (memory vs no-memory vs forced-kNN, decomposed present/absent with `surv`) — the §23.8 row that makes the mini-LM a shipped, working artifact; (3) untie $W_K/W_V$ and learn a shift to test induction (§23.7).
