@@ -1,0 +1,13 @@
+# Project sync — 2026-12-01
+- The lease renewal is due Friday; call the landlord.
+- The lease renewal is due Friday; call the landlord.
+- Budget review moved to next Tuesday afternoon.
+- Alice will own the migration runbook.
+- The API rate limit is 1000 requests per minute.
+- The API rate limit is 1000 req/min.
+- Decision: ship the note taker demo before the mini-LM.
+- Follow up with the vendor about the SSO contract.
+- Standup is at 9:30am every weekday.
+- The database backup runs at 02:00 UTC.
+- Call the landlord about the lease renewal on Friday.
+- The staging deploy is blocked on the security review.

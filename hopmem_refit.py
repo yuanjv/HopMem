@@ -5,14 +5,10 @@ and report the SIGNED separation margin (Proposition H).
     python hopmem_refit.py --ckpt hopmem_theta.pt --center --also_omega --law_steps 300 --save refit.pt
     python hopmem_refit.py --synthetic --law_steps 60        # mechanics smoke test, no GPT-2
 
-IMPORTANT (why the first attempt collapsed): Gamma must be fit on the CUE-FREE
-MARGINAL law with COMPRESSION OFF -- exactly Stage P of hopmem.train().  Fitting Gamma
-on compressed-state CONDITIONAL CE is not identifiable (spec 7) and has a degenerate
-optimum: raise Gamma -> destroy every old atom -> every label becomes null -> abstain
-on everything -> CE -> 0.  That drove Gamma 0.18 -> 2.46 and Sigma -19.5 -> -163.
-The marginal objective below has no such collapse: with the recall target uniform over
-age it drives Gamma toward 0, old tokens persist, and the cosine advantage of the
-present target (the cue is its repeated copy) can finally dominate.
+IMPORTANT: Gamma is fit on the CUE-FREE MARGINAL law with COMPRESSION OFF (Stage P of
+hopmem.train()).  Fitting Gamma on compressed conditional CE is not identifiable and has
+a degenerate abstain-collapse optimum (that drove Gamma 0.18->2.46, Sigma -19.5->-163).
+The marginal objective drives Gamma toward 0 on the recall task; old tokens persist.
 
 Pre-registered criterion: Sigma(beta) > 0 AND the perfect-separation kappa window
 nonempty.  Hygiene (spec 17.7): CPU-generator randomness; present/absent decomposed;

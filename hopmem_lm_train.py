@@ -2,8 +2,10 @@
 """hopmem_lm_train.py -- the shipped mini-LM demo: a tiny trainable HopMem memory
 adapter on a frozen base LM, measuring the held-out PERPLEXITY benefit (spec 23.8).
 
-    python hopmem_lm_train.py --ckpt refit.pt --task copy --train_steps 200
-    python hopmem_lm_train.py --ckpt refit.pt --task text --text wikitext.txt --no_train
+    python hopmem_lm_train.py --ckpt refit.pt --task copy --train_steps 200 --save adapter.pt
+    python hopmem_lm_train.py --ckpt refit.pt --task text                 # auto-fetches a novel
+    python hopmem_lm_train.py --ckpt refit.pt --task text --text real_text.txt
+    python hopmem_lm_train.py --ckpt refit.pt --task copy --sweep_C 8 16 32 64
 
 Mechanism (the 23.7 untie -> induction, not recall):
   keys   = HopMem atom directions z_j (centered hidden states)
@@ -11,20 +13,61 @@ Mechanism (the 23.7 untie -> induction, not recall):
   read   = Gibbs posterior over atoms; soft abstention gate g = sigmoid(gap - ln tau)
   output = (1 - lam*g) * p_base + lam*g * p_copy
 
-Importance alignment (the lever from the Gamma re-fit): write position j with
-surprise s_j = NLL_base(token j+1), so the bounded memory keeps the HARD cases.
-Causal: query with positions < t, then write t.
-
-Comparators: base LM / +HopMem (gated) / +forced (no abstention). Reports overall
-perplexity and perplexity on the copied span (the mechanism), plus commit/abstain.
+Importance alignment: write position j with surprise s_j = NLL_base(token j+1), so the
+bounded memory keeps the HARD cases. Causal: query with positions < t, then write t.
+Comparators: base LM / +HopMem (gated) / +forced (no abstention).
 """
 import argparse
 import math
+import os
 
 import torch
 import torch.nn.functional as F
 
 import hopmem as H
+
+# Public domain: Pride and Prejudice (Austen, 1813), Project Gutenberg #1342.
+GUTENBERG_URL = "https://www.gutenberg.org/cache/epub/1342/pg1342.txt"
+FALLBACK_TEXT = (
+    "It is a truth universally acknowledged, that a single man in possession of a good "
+    "fortune, must be in want of a wife. However little known the feelings or views of "
+    "such a man may be on his first entering a neighbourhood, this truth is so well fixed "
+    "in the minds of the surrounding families, that he is considered the rightful "
+    "property of some one or other of their daughters. "
+    "\"My dear Mr. Bennet,\" said his lady to him one day, \"have you heard that "
+    "Netherfield Park is let at last?\" Mr. Bennet replied that he had not. \"But it is,\" "
+    "returned she; \"for Mrs. Long has just been here, and she told me all about it.\" "
+    "Mr. Bennet made no answer. \"Do you not want to know who has taken it?\" cried his "
+    "wife impatiently. \"You want to tell me, and I have no objection to hearing it.\" "
+    "This was invitation enough. \"Why, my dear, you must know, Mrs. Long says that "
+    "Netherfield is taken by a young man of large fortune from the north of England; "
+    "that he came down on Monday in a chaise and four to see the place, and was so much "
+    "delighted with it, that he agreed with Mr. Morris immediately; that he is to take "
+    "possession before Michaelmas, and some of his servants are to be in the house by "
+    "the end of next week.\" "
+) * 8
+
+
+def fetch_text(path=None, url=GUTENBERG_URL):
+    if path and os.path.exists(path):
+        return open(path, encoding="utf-8").read()
+    import urllib.request
+    try:
+        raw = urllib.request.urlopen(url, timeout=30).read().decode("utf-8", "ignore")
+        s = raw.find("*** START")
+        e = raw.find("*** END")
+        if s != -1:
+            raw = raw[raw.find("\n", s) + 1:]
+        if e != -1:
+            raw = raw[:e]
+        raw = raw.strip()
+        if len(raw) > 1000:
+            open(path or "real_text.txt", "w", encoding="utf-8").write(raw)
+            print(f"   fetched public-domain text -> {path or 'real_text.txt'} ({len(raw)} chars)")
+            return raw
+    except Exception as ex:
+        print(f"WARNING: text fetch failed ({ex}); using bundled public-domain sample.")
+    return FALLBACK_TEXT
 
 
 def load_base(model, dev):
@@ -39,8 +82,8 @@ def load_base(model, dev):
 @torch.no_grad()
 def base_forward(ids, lm, layer, center):
     out = lm(ids[None], output_hidden_states=True)
-    logits = out.logits[0].double()                      # [L, V]
-    h = out.hidden_states[layer][0].double()             # [L, d]
+    logits = out.logits[0].double()
+    h = out.hidden_states[layer][0].double()
     if center:
         h = h - h.mean(0, keepdim=True)
     z = F.normalize(h, dim=-1)
@@ -54,27 +97,28 @@ def copy_batch(n, L, span, vlo, vhi, gen):
         base = torch.randint(vlo, vhi, (L,), generator=gen)
         i = int(torch.randint(0, L - span + 1, (1,), generator=gen).item())
         seqs.append(torch.cat([base, base[i:i + span]]))
-        spans.append((L, L + span))                      # the copied region
+        spans.append((L, L + span))
     return torch.stack(seqs), spans
 
 
-def text_batch(tok, text, L, n, dev):
-    ids = tok(text, return_tensors="pt").input_ids[0]
+def text_batch(tok, text, L, n):
+    ids = tok(text[:200000], return_tensors="pt").input_ids[0]
     seqs = []
     for k in range(n):
         s = k * L
         if s + L + 1 > len(ids):
             break
         seqs.append(ids[s:s + L + 1])
+    if not seqs:
+        raise SystemExit("text too short for --L; lower --L or provide more text")
     return torch.stack(seqs), [(L, L)] * len(seqs)
 
 
 class Adapter(torch.nn.Module):
-    """Two scalars: lam (max copy weight) and log-temp (memory posterior sharpness)."""
     def __init__(self):
         super().__init__()
-        self.a_lam = torch.nn.Parameter(torch.tensor(0.0))     # sigmoid -> (0,1)
-        self.a_temp = torch.nn.Parameter(torch.tensor(0.0))    # exp -> >0
+        self.a_lam = torch.nn.Parameter(torch.tensor(0.0))
+        self.a_temp = torch.nn.Parameter(torch.tensor(0.0))
 
     @property
     def lam(self):
@@ -87,8 +131,6 @@ class Adapter(torch.nn.Module):
 
 def run_sequence(ids, span_region, lm, layer, center, p, tau, C, policy, ad,
                  mode, dev, need_grad):
-    """mode: 'base' | 'hopmem' | 'forced'. Returns (sum_loss, n, sum_loss_span, n_span,
-    commit_count, query_count)."""
     logits, z, logp = base_forward(ids, lm, layer, center)
     L, V = logits.shape
     mem = H.HopMem(p, z.shape[1], C=C, tau=tau, dtype=torch.float64,
@@ -109,10 +151,10 @@ def run_sequence(ids, span_region, lm, layer, center, p, tau, C, policy, ad,
             if mode != "base" and mem.atoms:
                 nq += 1
                 Z, la = mem.Zs[None], mem.log_alpha[None]
-                lg = H.gibbs_logits(Z, la, z[t][None], p)[0]   # [K+1]
+                lg = H.gibbs_logits(Z, la, z[t][None], p)[0]
                 K = Z.shape[1]
                 gap = float(lg[:K].max() - lg[K])
-                w = F.softmax(lg[:K] * temp, dim=-1)           # copy weights over atoms
+                w = F.softmax(lg[:K] * temp, dim=-1)
                 pm = torch.zeros(V, device=dev, dtype=torch.float64)
                 for c, at in enumerate(mem.atoms):
                     prov = sorted(at["prov"])
@@ -132,7 +174,6 @@ def run_sequence(ids, span_region, lm, layer, center, p, tau, C, policy, ad,
             if lo <= t + 1 < hi:
                 tot_sp = tot_sp + loss
                 n_sp += 1
-            # causal write AFTER predicting: key z[t], value token t+1, importance = surprise
             s = float(-logp[t, tgt])
             mem.write(z[t], s, float(t), prov=t)
     return tot, n, tot_sp, n_sp, commits, nq
@@ -167,6 +208,7 @@ def main():
     ap.add_argument("--policy", choices=list(H.POLICIES), default=H.DEFAULT_POLICY)
     ap.add_argument("--task", choices=["copy", "text"], default="copy")
     ap.add_argument("--text", default=None)
+    ap.add_argument("--url", default=GUTENBERG_URL)
     ap.add_argument("--L", type=int, default=96)
     ap.add_argument("--span", type=int, default=8)
     ap.add_argument("--vlo", type=int, default=1000)
@@ -176,6 +218,7 @@ def main():
     ap.add_argument("--train_steps", type=int, default=200)
     ap.add_argument("--lr", type=float, default=5e-2)
     ap.add_argument("--no_train", action="store_true")
+    ap.add_argument("--sweep_C", type=int, nargs="+", default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--omega", type=float, default=0.01047)
     ap.add_argument("--Gamma", type=float, default=0.1811)
@@ -204,8 +247,8 @@ def main():
         tr, tr_sp = copy_batch(a.n_train, a.L, a.span, a.vlo, a.vhi, gen)
         ev, ev_sp = copy_batch(a.n_eval, a.L, a.span, a.vlo, a.vhi, gen)
     else:
-        text = open(a.text, encoding="utf-8").read() if a.text else "The quick brown fox. " * 200
-        ev, ev_sp = text_batch(tok, text, a.L, a.n_eval, dev)
+        text = fetch_text(a.text, a.url)
+        ev, ev_sp = text_batch(tok, text, a.L, a.n_eval)
         tr, tr_sp = ev[:max(1, len(ev) // 2)], ev_sp[:max(1, len(ev) // 2)]
     print(f"task={a.task} base={a.model} layer={a.layer} C={a.C} "
           f"train={len(tr)} eval={len(ev)} beta={float(p.beta):.2f} tau={tau:.4g}")
@@ -229,8 +272,8 @@ def main():
             torch.nn.utils.clip_grad_norm_(ad.parameters(), 5.0)
             opt.step()
             if it % max(1, a.train_steps // 8) == 0:
-                print(f"   step {it:4d} ce {float(loss):.4f} "
-                      f"lam={float(ad.lam):.3f} temp={float(ad.temp):.3f}")
+                print(f"   step {it:4d} ce {float(loss.detach()):.4f} "
+                      f"lam={float(ad.lam.detach()):.3f} temp={float(ad.temp.detach()):.3f}")
 
     print("\nAFTER (held-out)")
     res = evaluate(ev, ev_sp, lm, a.layer, a.center, p, tau, a.C, a.policy, ad, dev, "eval")
@@ -243,9 +286,21 @@ def main():
     else:
         print("   no benefit on this pool: the gate/coverage or importance alignment")
         print("   is the lever (see the Gamma re-fit result).")
+
+    if a.sweep_C:
+        print("\nCOVERAGE / COMMITABILITY SWEEP (gated)")
+        for C in a.sweep_C:
+            tot = 0.0; n = commits = nq = 0
+            for ids, sp in zip(ev, ev_sp):
+                x, m, _, _, cm, q = run_sequence(ids.to(dev), sp, lm, a.layer, a.center,
+                                                 p, tau, C, a.policy, ad, "hopmem",
+                                                 dev, need_grad=False)
+                tot += float(x); n += m; commits += cm; nq += q
+            print(f"   C={C:3d} ppl {math.exp(tot/max(n,1)):8.3f}  commit {commits/max(nq,1):.3f}")
+
     if a.save:
-        torch.save({"adapter": ad.state_dict(), "lam": float(ad.lam),
-                    "temp": float(ad.temp), "C": a.C, "layer": a.layer,
+        torch.save({"adapter": ad.state_dict(), "lam": float(ad.lam.detach()),
+                    "temp": float(ad.temp.detach()), "C": a.C, "layer": a.layer,
                     "model": a.model, "tau": tau}, a.save)
         print(f"   saved adapter {a.save}")
 
