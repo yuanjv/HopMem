@@ -26,6 +26,8 @@ import torch.nn.functional as F
 
 import hopmem as H
 
+LEGACY_CENTER = False
+
 # Public domain: Pride and Prejudice (Austen, 1813), Project Gutenberg #1342.
 GUTENBERG_URL = "https://www.gutenberg.org/cache/epub/1342/pg1342.txt"
 FALLBACK_TEXT = (
@@ -50,7 +52,10 @@ FALLBACK_TEXT = (
 
 def fetch_text(path=None, url=GUTENBERG_URL):
     if path and os.path.exists(path):
-        return open(path, encoding="utf-8").read()
+        existing = open(path, encoding="utf-8").read()
+        if len(existing) >= 20000:
+            return existing
+        print(f"WARNING: {path} is only {len(existing)} chars (stub); fetching full text instead.")
     import urllib.request
     try:
         raw = urllib.request.urlopen(url, timeout=30).read().decode("utf-8", "ignore")
@@ -85,7 +90,12 @@ def base_forward(ids, lm, layer, center):
     logits = out.logits[0].double()
     h = out.hidden_states[layer][0].double()
     if center:
-        h = h - h.mean(0, keepdim=True)
+        if LEGACY_CENTER:
+            h = h - h.mean(0, keepdim=True)
+        else:
+            csum = h.cumsum(0)
+            cnt = torch.arange(1, h.shape[0] + 1, device=h.device, dtype=h.dtype)[:, None]
+            h = h - csum / cnt
     z = F.normalize(h, dim=-1)
     logp = F.log_softmax(logits, dim=-1)
     return logits, z, logp
@@ -202,7 +212,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="gpt2")
     ap.add_argument("--layer", type=int, default=6)
-    ap.add_argument("--center", action="store_true", default=True)
+    ap.add_argument("--center", action=argparse.BooleanOptionalAction, default=True)
+    ap.add_argument("--legacy_center", action="store_true", help="whole-sequence mean centering (reproduces pre-fix numbers)")
     ap.add_argument("--ckpt", default=None)
     ap.add_argument("--C", type=int, default=32)
     ap.add_argument("--policy", choices=list(H.POLICIES), default=H.DEFAULT_POLICY)
@@ -228,6 +239,7 @@ def main():
     ap.add_argument("--tau", type=float, default=0.6703)
     ap.add_argument("--save", default=None)
     a = ap.parse_args()
+    globals()["LEGACY_CENTER"] = a.legacy_center
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(a.seed)
@@ -248,8 +260,14 @@ def main():
         ev, ev_sp = copy_batch(a.n_eval, a.L, a.span, a.vlo, a.vhi, gen)
     else:
         text = fetch_text(a.text, a.url)
-        ev, ev_sp = text_batch(tok, text, a.L, a.n_eval)
-        tr, tr_sp = ev[:max(1, len(ev) // 2)], ev_sp[:max(1, len(ev) // 2)]
+        seqs, sps = text_batch(tok, text, a.L, a.n_eval)
+        if len(seqs) < 4:
+            raise SystemExit("text task needs >= 4 sequences for a disjoint train/eval split; provide a longer --text or lower --L")
+        half = len(seqs) // 2
+        tr, tr_sp = seqs[:half], sps[:half]
+        ev, ev_sp = seqs[half:], sps[half:]
+        if len(ev) < 16:
+            print(f"WARNING: only {len(ev)} held-out evaluation sequences; real-text perplexity is not a reliable measurement (report item 5).")
     print(f"task={a.task} base={a.model} layer={a.layer} C={a.C} "
           f"train={len(tr)} eval={len(ev)} beta={float(p.beta):.2f} tau={tau:.4g}")
 

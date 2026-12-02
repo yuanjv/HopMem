@@ -21,8 +21,9 @@ notes merge and survive; a loose paraphrase (cos ~ 0.84 at beta=20.7) is a diffe
 and may be evicted. Lower --beta at creation widens the merge window.
 
 Time: --dt is time per note (default 1.0 -> recency prior at the learned Gamma). --dt 0
-disables decay (pure salience; the document-mode trap, spec 10). Importance: novelty
-(default; 1 - max cos to earlier notes), uniform, length, or --salience to override.
+disables decay (pure salience; the document-mode trap, spec 10). Importance: uniform
+(default; equal dose so verbatim repeats merge and double), novelty (1 - max cos to
+earlier notes), length, or --salience to override.
 
 Embeddings: sentence-transformers/all-MiniLM-L6-v2 by default (d=384, matches the learned
 law). --embed hash gives a deterministic offline fallback (word n-gram hashing); geometry
@@ -126,6 +127,32 @@ def load_db(path, device="cpu"):
     return mem, ck["notes"], [torch.tensor(z, dtype=dt64, device=device) for z in ck["Z"]], ck, p
 
 
+BETA_REF, KAPPA_REF = 20.70, -17.41
+
+def _fresh_logdose(omega, eps_bar, s=1.0):
+    a = -math.expm1(-omega * max(s, 0.0))
+    return math.log(max(a * (1 - eps_bar * (1 - a)), 1e-30))
+
+def gate_cosine(beta, kappa, tau, ell):
+    # Commit-boundary cosine for a fresh atom of log-dose ell.
+    return (math.log(tau) + beta + kappa - ell) / beta
+
+def rescale_kappa(beta_new, omega, eps_bar, tau, beta_ref=BETA_REF, kappa_ref=KAPPA_REF):
+    # Preserve the shipped gate-boundary cosine when beta changes (beta/kappa trap).
+    ell = _fresh_logdose(omega, eps_bar)
+    cos_c = gate_cosine(beta_ref, kappa_ref, tau, ell)
+    return kappa_ref + (beta_new - beta_ref) * (cos_c - 1.0)
+
+def resolve_beta_kappa(a):
+    beta = a.beta if a.beta is not None else BETA_REF
+    if a.kappa is not None:
+        kappa = a.kappa
+    elif getattr(a, "keep_kappa", False) or a.beta is None:
+        kappa = KAPPA_REF
+    else:
+        kappa = rescale_kappa(beta, a.omega, a.eps_bar, a.tau)
+    return beta, kappa
+
 def new_db(a, device):
     kind, model = pick_embed(a)
     dt64 = torch.float64
@@ -133,8 +160,9 @@ def new_db(a, device):
         p, tau, cfg = H.load_checkpoint(a.ckpt, device); p = p.double()
         tau = tau if tau is not None else a.tau
     else:
+        beta, kappa = resolve_beta_kappa(a)
         p = H.Params(omega=a.omega, Gamma=a.Gamma, eps_bar=a.eps_bar,
-                     beta=a.beta, kappa=a.kappa, dtype=dt64).to(device)
+                     beta=beta, kappa=kappa, dtype=dt64).to(device)
         tau = a.tau
     for prm in p.parameters():
         prm.requires_grad_(False)
@@ -142,17 +170,42 @@ def new_db(a, device):
     return mem, [], [], p, tau, kind
 
 
-def split_notes(text, lines_mode, min_words):
-    if lines_mode:
-        out = []
-        for ln in text.splitlines():
-            ln = ln.strip().lstrip("-*#>").strip().lstrip("0123456789.) ").strip()
-            if len(ln.split()) >= min_words:
-                out.append(ln)
-        return out
+def note_lines(text, min_words):
+    # One note per non-empty line; skip Markdown headings; strip only bullet or
+    # 1./1) markers (never leading numerals of the content); split sentences per line.
     import re
-    text = re.sub(r"\s+", " ", text)
-    return [s.strip() for s in H._SENT.split(text) if len(s.strip().split()) >= min_words]
+    out = []
+    for ln in text.splitlines():
+        ln = ln.strip()
+        if not ln or ln.startswith("#"):
+            continue
+        ln = re.sub(r"^[-*+>]\s+", "", ln)
+        ln = re.sub(r"^\d+[.)]\s+", "", ln)
+        ln = ln.strip()
+        if not ln:
+            continue
+        for s in H._SENT.split(ln):
+            s = s.strip()
+            if len(s.split()) >= min_words:
+                out.append(s)
+    return out
+
+def split_notes(text, lines_mode, min_words):
+    import re
+    if lines_mode:
+        return note_lines(text, min_words)
+    out = []
+    for ln in text.splitlines():
+        ln = ln.strip()
+        if not ln or ln.startswith("#"):
+            continue
+        ln = re.sub(r"\s+", " ", ln)
+        for s in H._SENT.split(ln):
+            s = s.strip()
+            if len(s.split()) >= min_words:
+                out.append(s)
+    return out
+
 
 
 @torch.no_grad()
@@ -276,15 +329,16 @@ def main():
     ap.add_argument("--db", default=DB_DEFAULT); ap.add_argument("--file"); ap.add_argument("--stdin", action="store_true")
     ap.add_argument("--lines", action="store_true"); ap.add_argument("--min_words", type=int, default=3)
     ap.add_argument("--salience", type=float, default=None)
-    ap.add_argument("--importance", choices=["novelty", "uniform", "length"], default="novelty")
+    ap.add_argument("--importance", choices=["novelty", "uniform", "length"], default="uniform")
     ap.add_argument("--query"); ap.add_argument("--topk", type=int, default=2); ap.add_argument("--ideas", type=int, default=8)
     ap.add_argument("--json", action="store_true"); ap.add_argument("--N", type=int, default=20)
     ap.add_argument("--C", type=int, default=16); ap.add_argument("--dt", type=float, default=1.0)
     ap.add_argument("--policy", choices=list(H.POLICIES), default=H.DEFAULT_POLICY); ap.add_argument("--ckpt")
     ap.add_argument("--model", default=MINILM); ap.add_argument("--embed", choices=["auto", "minilm", "hash"], default="auto")
     ap.add_argument("--omega", type=float, default=0.01047); ap.add_argument("--Gamma", type=float, default=0.1811)
-    ap.add_argument("--eps_bar", type=float, default=0.00068); ap.add_argument("--beta", type=float, default=20.70)
-    ap.add_argument("--kappa", type=float, default=-17.41); ap.add_argument("--tau", type=float, default=0.6703)
+    ap.add_argument("--eps_bar", type=float, default=0.00068); ap.add_argument("--beta", type=float, default=None)
+    ap.add_argument("--kappa", type=float, default=None); ap.add_argument("--tau", type=float, default=0.6703)
+    ap.add_argument("--keep_kappa", action="store_true", help="do not auto-rescale kappa when --beta changes")
     ap.add_argument("--yes", action="store_true")
     a = ap.parse_args()
     if a.cmd == "ask" and not a.query:

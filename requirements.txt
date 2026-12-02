@@ -1,6 +1,6 @@
---extra-index-url https://pytorch.org
 torch
 numpy
+scipy
 datasets
 sentence-transformers
 transformers

@@ -39,6 +39,16 @@ import torch.nn.functional as F
 
 import hopmem as H
 
+LEGACY_CENTER = False
+
+def _center(h):
+    if LEGACY_CENTER:
+        return h - h.mean(0, keepdim=True)
+    csum = h.cumsum(0)
+    cnt = torch.arange(1, h.shape[0] + 1, device=h.device, dtype=h.dtype)[:, None]
+    return h - csum / cnt
+
+
 SAMPLE = ("The ledger records how many nats of evidence were removed. "
           "A bounded memory must decide what to forget. "
           "The ledger records how many nats of evidence were removed by compression.")
@@ -99,7 +109,7 @@ def geometry(a, tok, lm, dev):
     for layer in a.layers:
         h, _ = states(ids, lm, layer)
         for mode in ("raw", "centered"):
-            hh = h if mode == "raw" else h - h.mean(0, keepdim=True)
+            hh = h if mode == "raw" else _center(h)
             Z = F.normalize(hh.double(), dim=-1)
             mu, p50, p90, p99, mx = cos_stats(Z)
             frac = float((offdiag(Z) >= g_gate).double().mean())
@@ -113,7 +123,7 @@ def guard(a, tok, lm, dev, beta):
     ids = tok(text, return_tensors="pt", truncation=True, max_length=a.max_len).input_ids[0].to(dev)
     h, _ = states(ids, lm, a.layer)
     if a.center:
-        h = h - h.mean(0, keepdim=True)
+        h = _center(h)
     Z = F.normalize(h.double(), dim=-1)
     frac = float((offdiag(Z) >= 1.0 - 1.0 / beta).double().mean())
     print(f"geometry guard: layer {a.layer} {'centered' if a.center else 'raw'} -> "
@@ -135,7 +145,7 @@ def recall_batch(a, tok, lm, dev, n, gen):
         ids = torch.cat([base, app]).to(dev)
         h, s = states(ids, lm, a.layer)
         if a.center:
-            h = h - h.mean(0, keepdim=True)
+            h = _center(h)
         Zall = F.normalize(h.double(), dim=-1)
         tgt = i + a.span - 1 if present else Ttot - 1
         z_t = Zall[tgt] if present else Zall[-1]
@@ -254,11 +264,12 @@ def recall(a, tok, lm, dev, p, tau, tag=""):
     am = cc.argmax(-1)
     kn = ep["Z"][torch.arange(len(am), device=dev), am]
     kl = float((1 - cosabs(kn, ep["z_t"]))[pres].mean())
+    ka = float((1 - cosabs(kn, ep["z_t"]))[~pres].mean()) if bool((~pres).any()) else float("nan")
     print(f"   {'policy':>18} {'surv':>6} {'blk|surv':>9} {'cmt|surv':>9} {'loss|cmt':>9} "
           f"{'present':>8} {'absent':>8} {'abstain':>8} {'ledger':>7}")
     print(f"   {'kNN (unbounded)':>18} {1.0:>6.3f} "
           f"{float(((am == ep['tgt']) & pres)[pres].double().mean()):>9.3f} "
-          f"{1.0:>9.3f} {kl:>9.4f} {kl:>8.4f} {'-':>8} {'-':>8} {'-':>7}")
+          f"{1.0:>9.3f} {kl:>9.4f} {ka:>8.4f} {'-':>8} {'-':>8} {'-':>7}")
     for C in [None] + list(a.caps):
         if C is not None and C >= Tstore:
             continue
@@ -314,7 +325,7 @@ def stream(a, tok, lm, dev, p, tau):
     ids = tok(text, return_tensors="pt", truncation=True, max_length=a.max_len).input_ids[0].to(dev)
     h, s = states(ids, lm, a.layer)
     if a.center:
-        h = h - h.mean(0, keepdim=True)
+        h = _center(h)
     Z = F.normalize(h.double(), dim=-1)
     mem = H.HopMem(p, Z.shape[1], C=a.C, tau=tau, dtype=torch.float64, device=dev, policy=a.policy)
     print(f"\nSURPRISE-DRIVEN STREAM  ({len(ids)} tokens, C={a.C}, layer {a.layer})")
@@ -342,6 +353,7 @@ def main():
     ap.add_argument("--layer", type=int, default=6)
     ap.add_argument("--layers", type=int, nargs="+", default=[0, 3, 6, 9, 12])
     ap.add_argument("--center", action="store_true")
+    ap.add_argument("--legacy_center", action="store_true", help="whole-sequence mean centering (pre-fix)")
     ap.add_argument("--geometry", action="store_true")
     ap.add_argument("--recall", action="store_true")
     ap.add_argument("--stream", action="store_true")
@@ -373,6 +385,7 @@ def main():
     ap.add_argument("--kappa", type=float, default=-17.41)
     ap.add_argument("--tau", type=float, default=0.6703)
     a = ap.parse_args()
+    globals()["LEGACY_CENTER"] = a.legacy_center
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(a.seed)

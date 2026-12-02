@@ -34,6 +34,32 @@ import torch.nn.functional as F
 
 import hopmem as H
 
+BETA_REF, KAPPA_REF = 20.70, -17.41
+
+def _fresh_logdose(omega, eps_bar, s=1.0):
+    a = -math.expm1(-omega * max(s, 0.0))
+    return math.log(max(a * (1 - eps_bar * (1 - a)), 1e-30))
+
+def gate_cosine(beta, kappa, tau, ell):
+    return (math.log(tau) + beta + kappa - ell) / beta
+
+def rescale_kappa(beta_new, omega, eps_bar, tau, beta_ref=BETA_REF, kappa_ref=KAPPA_REF):
+    ell = _fresh_logdose(omega, eps_bar)
+    cos_c = gate_cosine(beta_ref, kappa_ref, tau, ell)
+    return kappa_ref + (beta_new - beta_ref) * (cos_c - 1.0)
+
+def resolve_beta_kappa(a):
+    beta = a.beta if a.beta is not None else BETA_REF
+    if a.kappa is not None:
+        kappa = a.kappa
+    elif getattr(a, "keep_kappa", False) or a.beta is None:
+        kappa = KAPPA_REF
+    else:
+        kappa = rescale_kappa(beta, a.omega, a.eps_bar, a.tau)
+    return beta, kappa
+
+
+
 SAMPLE = """
 Associative memory stores directions rather than tables of records.
 A bounded memory must decide what to forget.
@@ -79,9 +105,18 @@ def encode(sents, model):
 
 
 def split_sentences(text, min_words=4):
-    text = re.sub(r"\s+", " ", text)
-    return [s.strip() for s in H._SENT.split(text)
-            if len(s.strip().split()) >= min_words]
+    out = []
+    for ln in text.splitlines():
+        ln = ln.strip()
+        if not ln or ln.startswith("#"):
+            continue
+        ln = re.sub(r"\s+", " ", ln)
+        for s in H._SENT.split(ln):
+            s = s.strip()
+            if len(s.split()) >= min_words:
+                out.append(s)
+    return out
+
 
 
 def importance(kind, Zall, i, sents):
@@ -187,9 +222,10 @@ def main():
     ap.add_argument("--omega", type=float, default=0.01047)
     ap.add_argument("--Gamma", type=float, default=0.1811)
     ap.add_argument("--eps_bar", type=float, default=0.00068)
-    ap.add_argument("--beta", type=float, default=20.70,
+    ap.add_argument("--beta", type=float, default=None,
                     help="readout sharpness; ALSO sets the merge window (lower = merges more)")
-    ap.add_argument("--kappa", type=float, default=-17.41)
+    ap.add_argument("--kappa", type=float, default=None)
+    ap.add_argument("--keep_kappa", action="store_true", help="do not auto-rescale kappa when --beta changes")
     ap.add_argument("--tau", type=float, default=0.6703)
     a = ap.parse_args()
 
@@ -208,8 +244,9 @@ def main():
         tau = tau if tau is not None else a.tau
         N = cfg.get("N", 20)
     else:
+        beta, kappa = resolve_beta_kappa(a)
         p = H.Params(omega=a.omega, Gamma=a.Gamma, eps_bar=a.eps_bar,
-                     beta=a.beta, kappa=a.kappa, dtype=dt).to(dev)
+                     beta=beta, kappa=kappa, dtype=dt).to(dev)
         tau, N = a.tau, 20
 
     mem = H.HopMem(p, Zall.shape[1], C=a.C, tau=tau, dtype=dt, device=dev, policy=a.policy)
