@@ -3,4 +3,3 @@ hopmem_cache
 __pycache__
 .vscode
 demo_*.txt
-*.pt
