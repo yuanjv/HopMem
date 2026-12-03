@@ -1,0 +1,1199 @@
+
+
+==================== PHASE 0: selftest (expect 'all 47 passed') ====================
+
+PASS 01 invariants under write/diffuse/compress  inv=4.4e-16 atoms=4<=4
+PASS 02 closed form == sequential  dla=8.9e-16
+PASS 03 diffusion semigroup (cumulative absolute time)
+PASS 04 spectral invariance (top eigenvector)
+PASS 05 steady state
+PASS 06 impure-write decomposition
+PASS 07 empty memory returns q
+PASS 08 permutation invariance
+PASS 09 uniform log-shift invariance
+PASS 10 s=0 finite log-dose, zero clamped gradient  ell0=-69.077553 grad=0.0e+00
+PASS 11 Gibbs descent, guard 0
+PASS 12 N vs 10N agrees
+PASS 13 hysteresis witness  atom 9.237 null 9.500
+PASS 14 gate limits
+PASS 15 streaming == batch gated (compression on)
+PASS 16 tau determinism; flat -> argmax
+PASS 17 basin / floor / resolution
+PASS 18 prior probe restores Gamma gradient
+PASS 19 factored == dense stability
+PASS 20 legacy descent; W-form == M-form
+PASS 21 capacity-closure witness  closure_frac 0.313
+PASS 22 masked denominators
+PASS 23 stable inverse softplus
+PASS 24 -expm1 accuracy
+PASS 25 decoder Jacobian bound
+PASS 26 no-match bounds kappa
+PASS 27 C>=T bit-for-bit regression
+PASS 28 Thm A domination  max resid -1.64e-05
+PASS 29 Thm B commutation
+PASS 30 merge accounting (tr=1, PSD, deficit->J)  n_fuse=1
+PASS 31 gate-dead criterion
+PASS 32 gate-dead deletion decision-invariant
+PASS 33 nats ledger: chain bound + stable delta  n_fuse=3 Lam=0.0005
+PASS 34 streaming == batched replay  err=5.6e-17
+PASS 35 C=1 antipodal: merge masked, EVICT fires, ledger ~ln2  n_evict=1 ledger=0.6926
+PASS 36 Prop C first-order; capacity <= C
+PASS 37 spread reduction (debit) == streaming dose-ordered eviction  evict=34
+PASS 38 duplicate reduction: free merge, evidence preserved
+PASS 39 crossover identity delta_fuse == delta_evict == ln2  theta*=0.5731 df=0.693147
+PASS 40 Thm E per-event debit dominance (debit policy)  max excess 0.00e+00
+PASS 41 incremental Gram == rebuild (1000 mixed ops)  max err 6.66e-16
+PASS 42 ledger nats: chain bound, destroyed -> 0
+PASS 43 debit commutation (Delta, unordered pair, op invariant)  max |dDelta|=3.55e-15
+PASS 44 Lemma F identity; Lemma G cheapest eviction  errF=1.11e-16
+PASS 45 gate-off: canonical == debit bit-for-bit  evict=25
+PASS 46 Thm E' forced-debit bound (<= 1/2 nat, sharp form)  max delta=0.251641 sharp=0.251984
+PASS 47 gate commutation (R, unordered pair, op, Delta invariant)  gate pairs=8000 max |dDelta|=6.75e-14
+all 47 passed (HopMem v2.3.2, spec section 24 suite)
+
+
+==================== PHASE 1: applied demo (SPEC 19.5) ====================
+
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 10363.26it/s]
+18 sentences -> C=8, policy=resfirst, importance=uniform, document (no time decay), beta=20.70, tau=0.6703
+geometry: beta=20.70 -> gate needs cos>=0.952 (theta<=0.312); debit-merge needs cos>=0.868 (theta<=0.519)
+document: max pair cos 1.000 (sentences 1,8), median 0.201 -> gate can fire
+------------------------------------------------------------------------------
+  [  0] s=1.000 atoms=1 S=0.0104
+  [  1] s=1.000 atoms=2 S=0.0207
+  [  2] s=1.000 atoms=3 S=0.0309
+  [  3] s=1.000 atoms=4 S=0.0410
+  [  4] s=1.000 atoms=5 S=0.0510
+  [  5] s=1.000 atoms=6 S=0.0608
+  [  6] s=1.000 atoms=7 S=0.0706
+  [  7] s=1.000 atoms=8 S=0.0803
+  [  8] s=1.000 atoms=8 S=0.0899  MERGE
+  [  9] s=1.000 atoms=8 S=0.0899  EVICT
+  [ 10] s=1.000 atoms=8 S=0.0898  EVICT
+  [ 11] s=1.000 atoms=8 S=0.0897  EVICT
+  [ 12] s=1.000 atoms=8 S=0.0908  MERGE
+  [ 13] s=1.000 atoms=8 S=0.0908  EVICT
+  [ 14] s=1.000 atoms=8 S=0.0907  EVICT
+  [ 15] s=1.000 atoms=8 S=0.0907  EVICT
+  [ 16] s=1.000 atoms=8 S=0.0907  EVICT
+  [ 17] s=1.000 atoms=8 S=0.0906  EVICT
+------------------------------------------------------------------------------
+state: 8 atoms covering 10 sentences; 8 destroyed; S=0.0906
+compression: 2 merge / 8 evict / 0 gate-dead; ledger 3.7612 nats; agree-debit 2/2
+
+Q: "how does the memory decide what to forget"
+   gate COMMIT   gap +9.105   ln tau -0.400
+   answer #1  atom 0  cos(u) 1.000
+      dose 0.0183  retained 1.000  covers 2 sentence(s)
+      "A bounded memory must decide what to forget."
+        + [8] "A bounded memory must decide what to forget."
+   answer #2  atom 4  cos(u) 0.509
+      dose 0.0101  retained 1.000  covers 1 sentence(s)
+      "Attention over a fixed set of memory tokens is the same computation."
+
+Q: "can the system refuse to answer"
+   gate ABSTAIN   gap -4.195   ln tau -0.400
+   -> cue returned unchanged; no sentence emitted
+
+Q: "what does the ledger measure"
+   gate COMMIT   gap +3.894   ln tau -0.400
+   answer #1  atom 2  cos(u) 0.980
+      dose 0.0117  retained 0.595  covers 2 sentence(s)
+      "The ledger records how many nats of evidence were removed by compression."
+        + [11] "The ledger records how many nats of evidence were removed."
+   answer #2  atom 7  cos(u) 0.966
+      dose 0.0104  retained 1.000  covers 1 sentence(s)
+      "The ledger records how much evidence compression removed."
+
+Q: "what is the capital of France"
+   gate ABSTAIN   gap -6.559   ln tau -0.400
+   -> cue returned unchanged; no sentence emitted
+
+
+==================== PHASE 2: note-taker retention sweep -> Table 3.4 ====================
+
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 11264.72it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=1.000 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=1.000 atoms=3  "Alice will own the migration runbook."
+  [  3] s=1.000 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=1.000 atoms=4  EVICT  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=1.000 atoms=4  EVICT  "Follow up with the vendor about the SSO contract."
+  [  6] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [  7] s=1.000 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [  8] s=1.000 atoms=4  EVICT  "The lease renewal is due Friday; call the landlord."
+  [  9] s=1.000 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=1.000 atoms=4  EVICT  "The staging deploy is blocked on the security review."
+  [ 11] s=1.000 atoms=4  EVICT  "Alice finished the first draft of the migration runbook."
+  [ 12] s=1.000 atoms=4  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 13] s=1.000 atoms=4  EVICT  "Customer escalation from Acme about the outage."
+  [ 14] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 15] s=1.000 atoms=4  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=1.000 atoms=4  EVICT  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=1.000 atoms=4  EVICT  "The security review for staging is complete."
+  [ 18] s=1.000 atoms=4  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=1.000 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 20] s=1.000 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=1.000 atoms=4  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=1.000 atoms=4  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 24] s=1.000 atoms=4  EVICT  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=1.000 atoms=4  EVICT  "Conference room booked for 2pm."
+  [ 26] s=1.000 atoms=4  EVICT  "The staging deploy went through."
+  [ 27] s=1.000 atoms=4  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=1.000 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 29] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 30] s=1.000 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=1.000 atoms=4  EVICT  "Vendor contract signed."
+  [ 32] s=1.000 atoms=4  EVICT  "The lease renewal is due today; call the landlord."
+  [ 33] s=1.000 atoms=4  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=1.000 atoms=4  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 36] s=1.000 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 37] s=1.000 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=1.000 atoms=4  EVICT  "Alice shipped the migration to production."
+  [ 39] s=1.000 atoms=4  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_4_uniform_0.pt: 40 notes on disk, 4 foregrounded, 36 evicted; ledger 24.2074 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 14673.87it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=1.000 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=1.000 atoms=3  "Alice will own the migration runbook."
+  [  3] s=1.000 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=1.000 atoms=4  EVICT  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=1.000 atoms=4  EVICT  "Follow up with the vendor about the SSO contract."
+  [  6] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [  7] s=1.000 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [  8] s=1.000 atoms=4  EVICT  "The lease renewal is due Friday; call the landlord."
+  [  9] s=1.000 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=1.000 atoms=4  EVICT  "The staging deploy is blocked on the security review."
+  [ 11] s=1.000 atoms=4  EVICT  "Alice finished the first draft of the migration runbook."
+  [ 12] s=1.000 atoms=4  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 13] s=1.000 atoms=4  EVICT  "Customer escalation from Acme about the outage."
+  [ 14] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 15] s=1.000 atoms=4  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=1.000 atoms=4  EVICT  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=1.000 atoms=4  EVICT  "The security review for staging is complete."
+  [ 18] s=1.000 atoms=4  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=1.000 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 20] s=1.000 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=1.000 atoms=4  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=1.000 atoms=4  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 24] s=1.000 atoms=4  EVICT  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=1.000 atoms=4  EVICT  "Conference room booked for 2pm."
+  [ 26] s=1.000 atoms=4  EVICT  "The staging deploy went through."
+  [ 27] s=1.000 atoms=4  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=1.000 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 29] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 30] s=1.000 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=1.000 atoms=4  EVICT  "Vendor contract signed."
+  [ 32] s=1.000 atoms=4  EVICT  "The lease renewal is due today; call the landlord."
+  [ 33] s=1.000 atoms=4  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=1.000 atoms=4  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=1.000 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 36] s=1.000 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 37] s=1.000 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=1.000 atoms=4  EVICT  "Alice shipped the migration to production."
+  [ 39] s=1.000 atoms=4  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_4_uniform_1.pt: 40 notes on disk, 4 foregrounded, 36 evicted; ledger 13.7404 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 10172.20it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=0.849 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=0.850 atoms=3  "Alice will own the migration runbook."
+  [  3] s=0.929 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=0.768 atoms=4  EVICT  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=0.704 atoms=4  EVICT  "Follow up with the vendor about the SSO contract."
+  [  6] s=0.742 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [  7] s=0.652 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [  8] s=0.001 atoms=4  MERGE  "The lease renewal is due Friday; call the landlord."
+  [  9] s=0.761 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=0.738 atoms=4  EVICT  "The staging deploy is blocked on the security review."
+  [ 11] s=0.159 atoms=4  EVICT  "Alice finished the first draft of the migration runbook."
+  [ 12] s=0.001 atoms=4  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 13] s=0.738 atoms=4  EVICT  "Customer escalation from Acme about the outage."
+  [ 14] s=0.001 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 15] s=0.756 atoms=4  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=0.053 atoms=4  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=0.319 atoms=4  EVICT  "The security review for staging is complete."
+  [ 18] s=0.218 atoms=4  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=0.001 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 20] s=0.001 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=0.208 atoms=4  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=0.098 atoms=4  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=0.001 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 24] s=0.051 atoms=4  MERGE  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=0.308 atoms=4  EVICT  "Conference room booked for 2pm."
+  [ 26] s=0.407 atoms=4  EVICT  "The staging deploy went through."
+  [ 27] s=0.170 atoms=4  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=0.001 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 29] s=0.001 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 30] s=0.001 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=0.451 atoms=4  EVICT  "Vendor contract signed."
+  [ 32] s=0.016 atoms=4  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=0.286 atoms=4  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=0.001 atoms=4  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 35] s=0.001 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 36] s=0.001 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 37] s=0.001 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=0.250 atoms=4  EVICT  "Alice shipped the migration to production."
+  [ 39] s=0.311 atoms=4  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_4_novelty_0.pt: 40 notes on disk, 4 foregrounded, 30 evicted; ledger 7.8088 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 12098.84it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=0.849 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=0.850 atoms=3  "Alice will own the migration runbook."
+  [  3] s=0.929 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=0.768 atoms=4  EVICT  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=0.704 atoms=4  EVICT  "Follow up with the vendor about the SSO contract."
+  [  6] s=0.742 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [  7] s=0.652 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [  8] s=0.001 atoms=4  EVICT  "The lease renewal is due Friday; call the landlord."
+  [  9] s=0.761 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=0.738 atoms=4  EVICT  "The staging deploy is blocked on the security review."
+  [ 11] s=0.159 atoms=4  EVICT  "Alice finished the first draft of the migration runbook."
+  [ 12] s=0.001 atoms=4  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 13] s=0.738 atoms=4  EVICT  "Customer escalation from Acme about the outage."
+  [ 14] s=0.001 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 15] s=0.756 atoms=4  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=0.053 atoms=4  EVICT  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=0.319 atoms=4  EVICT  "The security review for staging is complete."
+  [ 18] s=0.218 atoms=4  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=0.001 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 20] s=0.001 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=0.208 atoms=4  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=0.098 atoms=4  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=0.001 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 24] s=0.051 atoms=4  EVICT  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=0.308 atoms=4  EVICT  "Conference room booked for 2pm."
+  [ 26] s=0.407 atoms=4  EVICT  "The staging deploy went through."
+  [ 27] s=0.170 atoms=4  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=0.001 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 29] s=0.001 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 30] s=0.001 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=0.451 atoms=4  EVICT  "Vendor contract signed."
+  [ 32] s=0.016 atoms=4  EVICT  "The lease renewal is due today; call the landlord."
+  [ 33] s=0.286 atoms=4  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=0.001 atoms=4  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=0.001 atoms=4  EVICT  "Standup is at 9:30am every weekday."
+  [ 36] s=0.001 atoms=4  EVICT  "The database backup runs at 02:00 UTC."
+  [ 37] s=0.001 atoms=4  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=0.250 atoms=4  EVICT  "Alice shipped the migration to production."
+  [ 39] s=0.311 atoms=4  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_4_novelty_1.pt: 40 notes on disk, 4 foregrounded, 36 evicted; ledger 6.0768 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 7416.92it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=1.000 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=1.000 atoms=3  "Alice will own the migration runbook."
+  [  3] s=1.000 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=1.000 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=1.000 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=1.000 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=1.000 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=1.000 atoms=8  MERGE  "The lease renewal is due Friday; call the landlord."
+  [  9] s=1.000 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=1.000 atoms=8  EVICT  "The staging deploy is blocked on the security review."
+  [ 11] s=1.000 atoms=8  EVICT  "Alice finished the first draft of the migration runbook."
+  [ 12] s=1.000 atoms=8  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 13] s=1.000 atoms=8  EVICT  "Customer escalation from Acme about the outage."
+  [ 14] s=1.000 atoms=8  MERGE  "Standup is at 9:30am every weekday."
+  [ 15] s=1.000 atoms=8  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=1.000 atoms=8  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=1.000 atoms=8  EVICT  "The security review for staging is complete."
+  [ 18] s=1.000 atoms=8  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=1.000 atoms=8  EVICT  "The database backup runs at 02:00 UTC."
+  [ 20] s=1.000 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=1.000 atoms=8  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=1.000 atoms=8  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=1.000 atoms=8  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=1.000 atoms=8  MERGE  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=1.000 atoms=8  EVICT  "Conference room booked for 2pm."
+  [ 26] s=1.000 atoms=8  EVICT  "The staging deploy went through."
+  [ 27] s=1.000 atoms=8  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=1.000 atoms=8  EVICT  "The database backup runs at 02:00 UTC."
+  [ 29] s=1.000 atoms=8  MERGE  "Standup is at 9:30am every weekday."
+  [ 30] s=1.000 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=1.000 atoms=8  EVICT  "Vendor contract signed."
+  [ 32] s=1.000 atoms=8  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=1.000 atoms=8  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=1.000 atoms=8  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=1.000 atoms=8  MERGE  "Standup is at 9:30am every weekday."
+  [ 36] s=1.000 atoms=8  MERGE  "The database backup runs at 02:00 UTC."
+  [ 37] s=1.000 atoms=8  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=1.000 atoms=8  EVICT  "Alice shipped the migration to production."
+  [ 39] s=1.000 atoms=8  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_8_uniform_0.pt: 40 notes on disk, 8 foregrounded, 22 evicted; ledger 7.7518 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 13707.75it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=1.000 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=1.000 atoms=3  "Alice will own the migration runbook."
+  [  3] s=1.000 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=1.000 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=1.000 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=1.000 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=1.000 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=1.000 atoms=8  MERGE  "The lease renewal is due Friday; call the landlord."
+  [  9] s=1.000 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=1.000 atoms=8  EVICT  "The staging deploy is blocked on the security review."
+  [ 11] s=1.000 atoms=8  EVICT  "Alice finished the first draft of the migration runbook."
+  [ 12] s=1.000 atoms=8  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 13] s=1.000 atoms=8  EVICT  "Customer escalation from Acme about the outage."
+  [ 14] s=1.000 atoms=8  MERGE  "Standup is at 9:30am every weekday."
+  [ 15] s=1.000 atoms=8  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=1.000 atoms=8  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=1.000 atoms=8  EVICT  "The security review for staging is complete."
+  [ 18] s=1.000 atoms=8  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=1.000 atoms=8  EVICT  "The database backup runs at 02:00 UTC."
+  [ 20] s=1.000 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=1.000 atoms=8  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=1.000 atoms=8  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=1.000 atoms=8  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=1.000 atoms=8  EVICT  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=1.000 atoms=8  EVICT  "Conference room booked for 2pm."
+  [ 26] s=1.000 atoms=8  EVICT  "The staging deploy went through."
+  [ 27] s=1.000 atoms=8  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=1.000 atoms=8  EVICT  "The database backup runs at 02:00 UTC."
+  [ 29] s=1.000 atoms=8  MERGE  "Standup is at 9:30am every weekday."
+  [ 30] s=1.000 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=1.000 atoms=8  EVICT  "Vendor contract signed."
+  [ 32] s=1.000 atoms=8  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=1.000 atoms=8  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=1.000 atoms=8  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=1.000 atoms=8  MERGE  "Standup is at 9:30am every weekday."
+  [ 36] s=1.000 atoms=8  MERGE  "The database backup runs at 02:00 UTC."
+  [ 37] s=1.000 atoms=8  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=1.000 atoms=8  EVICT  "Alice shipped the migration to production."
+  [ 39] s=1.000 atoms=8  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_8_uniform_1.pt: 40 notes on disk, 8 foregrounded, 25 evicted; ledger 4.5971 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 10126.42it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=0.849 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=0.850 atoms=3  "Alice will own the migration runbook."
+  [  3] s=0.929 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=0.768 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=0.704 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=0.742 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=0.652 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=0.001 atoms=8  MERGE  "The lease renewal is due Friday; call the landlord."
+  [  9] s=0.761 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=0.738 atoms=8  EVICT  "The staging deploy is blocked on the security review."
+  [ 11] s=0.159 atoms=8  EVICT  "Alice finished the first draft of the migration runbook."
+  [ 12] s=0.001 atoms=8  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 13] s=0.738 atoms=8  EVICT  "Customer escalation from Acme about the outage."
+  [ 14] s=0.001 atoms=8  EVICT  "Standup is at 9:30am every weekday."
+  [ 15] s=0.756 atoms=8  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=0.053 atoms=8  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=0.319 atoms=8  EVICT  "The security review for staging is complete."
+  [ 18] s=0.218 atoms=8  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=0.001 atoms=8  EVICT  "The database backup runs at 02:00 UTC."
+  [ 20] s=0.001 atoms=8  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=0.208 atoms=8  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=0.098 atoms=8  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=0.001 atoms=8  EVICT  "Standup is at 9:30am every weekday."
+  [ 24] s=0.051 atoms=8  MERGE  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=0.308 atoms=8  EVICT  "Conference room booked for 2pm."
+  [ 26] s=0.407 atoms=8  EVICT  "The staging deploy went through."
+  [ 27] s=0.170 atoms=8  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=0.001 atoms=8  EVICT  "The database backup runs at 02:00 UTC."
+  [ 29] s=0.001 atoms=8  EVICT  "Standup is at 9:30am every weekday."
+  [ 30] s=0.001 atoms=8  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=0.451 atoms=8  EVICT  "Vendor contract signed."
+  [ 32] s=0.016 atoms=8  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=0.286 atoms=8  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=0.001 atoms=8  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 35] s=0.001 atoms=8  EVICT  "Standup is at 9:30am every weekday."
+  [ 36] s=0.001 atoms=8  EVICT  "The database backup runs at 02:00 UTC."
+  [ 37] s=0.001 atoms=8  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=0.250 atoms=8  EVICT  "Alice shipped the migration to production."
+  [ 39] s=0.311 atoms=8  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_8_novelty_0.pt: 40 notes on disk, 8 foregrounded, 23 evicted; ledger 5.4318 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 8833.72it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=0.849 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=0.850 atoms=3  "Alice will own the migration runbook."
+  [  3] s=0.929 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=0.768 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=0.704 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=0.742 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=0.652 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=0.001 atoms=8  MERGE  "The lease renewal is due Friday; call the landlord."
+  [  9] s=0.761 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=0.738 atoms=8  EVICT  "The staging deploy is blocked on the security review."
+  [ 11] s=0.159 atoms=8  EVICT  "Alice finished the first draft of the migration runbook."
+  [ 12] s=0.001 atoms=8  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 13] s=0.738 atoms=8  EVICT  "Customer escalation from Acme about the outage."
+  [ 14] s=0.001 atoms=8  MERGE  "Standup is at 9:30am every weekday."
+  [ 15] s=0.756 atoms=8  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=0.053 atoms=8  EVICT  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=0.319 atoms=8  EVICT  "The security review for staging is complete."
+  [ 18] s=0.218 atoms=8  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=0.001 atoms=8  MERGE  "The database backup runs at 02:00 UTC."
+  [ 20] s=0.001 atoms=8  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=0.208 atoms=8  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=0.098 atoms=8  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=0.001 atoms=8  EVICT  "Standup is at 9:30am every weekday."
+  [ 24] s=0.051 atoms=8  EVICT  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=0.308 atoms=8  EVICT  "Conference room booked for 2pm."
+  [ 26] s=0.407 atoms=8  EVICT  "The staging deploy went through."
+  [ 27] s=0.170 atoms=8  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=0.001 atoms=8  EVICT  "The database backup runs at 02:00 UTC."
+  [ 29] s=0.001 atoms=8  EVICT  "Standup is at 9:30am every weekday."
+  [ 30] s=0.001 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=0.451 atoms=8  EVICT  "Vendor contract signed."
+  [ 32] s=0.016 atoms=8  EVICT  "The lease renewal is due today; call the landlord."
+  [ 33] s=0.286 atoms=8  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=0.001 atoms=8  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=0.001 atoms=8  EVICT  "Standup is at 9:30am every weekday."
+  [ 36] s=0.001 atoms=8  EVICT  "The database backup runs at 02:00 UTC."
+  [ 37] s=0.001 atoms=8  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=0.250 atoms=8  EVICT  "Alice shipped the migration to production."
+  [ 39] s=0.311 atoms=8  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_8_novelty_1.pt: 40 notes on disk, 8 foregrounded, 32 evicted; ledger 2.4427 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 8767.57it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=1.000 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=1.000 atoms=3  "Alice will own the migration runbook."
+  [  3] s=1.000 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=1.000 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=1.000 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=1.000 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=1.000 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=1.000 atoms=9  "The lease renewal is due Friday; call the landlord."
+  [  9] s=1.000 atoms=10  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=1.000 atoms=11  "The staging deploy is blocked on the security review."
+  [ 11] s=1.000 atoms=12  "Alice finished the first draft of the migration runbook."
+  [ 12] s=1.000 atoms=12  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 13] s=1.000 atoms=12  MERGE  "Customer escalation from Acme about the outage."
+  [ 14] s=1.000 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 15] s=1.000 atoms=12  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=1.000 atoms=12  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=1.000 atoms=12  EVICT  "The security review for staging is complete."
+  [ 18] s=1.000 atoms=12  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=1.000 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 20] s=1.000 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=1.000 atoms=12  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=1.000 atoms=12  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=1.000 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=1.000 atoms=12  MERGE  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=1.000 atoms=12  EVICT  "Conference room booked for 2pm."
+  [ 26] s=1.000 atoms=12  EVICT  "The staging deploy went through."
+  [ 27] s=1.000 atoms=12  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=1.000 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 29] s=1.000 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 30] s=1.000 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=1.000 atoms=12  EVICT  "Vendor contract signed."
+  [ 32] s=1.000 atoms=12  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=1.000 atoms=12  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=1.000 atoms=12  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 35] s=1.000 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 36] s=1.000 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 37] s=1.000 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=1.000 atoms=12  EVICT  "Alice shipped the migration to production."
+  [ 39] s=1.000 atoms=12  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_12_uniform_0.pt: 40 notes on disk, 12 foregrounded, 12 evicted; ledger 4.0470 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 11832.42it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=1.000 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=1.000 atoms=3  "Alice will own the migration runbook."
+  [  3] s=1.000 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=1.000 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=1.000 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=1.000 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=1.000 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=1.000 atoms=9  "The lease renewal is due Friday; call the landlord."
+  [  9] s=1.000 atoms=10  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=1.000 atoms=11  "The staging deploy is blocked on the security review."
+  [ 11] s=1.000 atoms=12  "Alice finished the first draft of the migration runbook."
+  [ 12] s=1.000 atoms=12  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 13] s=1.000 atoms=12  MERGE  "Customer escalation from Acme about the outage."
+  [ 14] s=1.000 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 15] s=1.000 atoms=12  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=1.000 atoms=12  EVICT  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=1.000 atoms=12  EVICT  "The security review for staging is complete."
+  [ 18] s=1.000 atoms=12  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=1.000 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 20] s=1.000 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=1.000 atoms=12  MERGE  "Alice's migration runbook passed peer review."
+  [ 22] s=1.000 atoms=12  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=1.000 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=1.000 atoms=12  EVICT  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=1.000 atoms=12  EVICT  "Conference room booked for 2pm."
+  [ 26] s=1.000 atoms=12  EVICT  "The staging deploy went through."
+  [ 27] s=1.000 atoms=12  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=1.000 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 29] s=1.000 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 30] s=1.000 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=1.000 atoms=12  EVICT  "Vendor contract signed."
+  [ 32] s=1.000 atoms=12  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=1.000 atoms=12  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=1.000 atoms=12  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=1.000 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 36] s=1.000 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 37] s=1.000 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=1.000 atoms=12  EVICT  "Alice shipped the migration to production."
+  [ 39] s=1.000 atoms=12  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_12_uniform_1.pt: 40 notes on disk, 12 foregrounded, 17 evicted; ledger 1.1788 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 11179.60it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=0.849 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=0.850 atoms=3  "Alice will own the migration runbook."
+  [  3] s=0.929 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=0.768 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=0.704 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=0.742 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=0.652 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=0.001 atoms=9  "The lease renewal is due Friday; call the landlord."
+  [  9] s=0.761 atoms=10  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=0.738 atoms=11  "The staging deploy is blocked on the security review."
+  [ 11] s=0.159 atoms=12  "Alice finished the first draft of the migration runbook."
+  [ 12] s=0.001 atoms=12  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 13] s=0.738 atoms=12  MERGE  "Customer escalation from Acme about the outage."
+  [ 14] s=0.001 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 15] s=0.756 atoms=12  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=0.053 atoms=12  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=0.319 atoms=12  EVICT  "The security review for staging is complete."
+  [ 18] s=0.218 atoms=12  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=0.001 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 20] s=0.001 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=0.208 atoms=12  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=0.098 atoms=12  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=0.001 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=0.051 atoms=12  MERGE  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=0.308 atoms=12  EVICT  "Conference room booked for 2pm."
+  [ 26] s=0.407 atoms=12  EVICT  "The staging deploy went through."
+  [ 27] s=0.170 atoms=12  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=0.001 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 29] s=0.001 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 30] s=0.001 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=0.451 atoms=12  EVICT  "Vendor contract signed."
+  [ 32] s=0.016 atoms=12  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=0.286 atoms=12  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=0.001 atoms=12  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 35] s=0.001 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 36] s=0.001 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 37] s=0.001 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=0.250 atoms=12  EVICT  "Alice shipped the migration to production."
+  [ 39] s=0.311 atoms=12  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_12_novelty_0.pt: 40 notes on disk, 12 foregrounded, 12 evicted; ledger 3.1856 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 11391.25it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=0.849 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=0.850 atoms=3  "Alice will own the migration runbook."
+  [  3] s=0.929 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=0.768 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=0.704 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=0.742 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=0.652 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=0.001 atoms=9  "The lease renewal is due Friday; call the landlord."
+  [  9] s=0.761 atoms=10  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=0.738 atoms=11  "The staging deploy is blocked on the security review."
+  [ 11] s=0.159 atoms=12  "Alice finished the first draft of the migration runbook."
+  [ 12] s=0.001 atoms=12  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 13] s=0.738 atoms=12  MERGE  "Customer escalation from Acme about the outage."
+  [ 14] s=0.001 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 15] s=0.756 atoms=12  EVICT  "Need to book the conference room for Thursday."
+  [ 16] s=0.053 atoms=12  EVICT  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=0.319 atoms=12  EVICT  "The security review for staging is complete."
+  [ 18] s=0.218 atoms=12  EVICT  "Vendor sent the updated SSO contract."
+  [ 19] s=0.001 atoms=12  MERGE  "The database backup runs at 02:00 UTC."
+  [ 20] s=0.001 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=0.208 atoms=12  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=0.098 atoms=12  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=0.001 atoms=12  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=0.051 atoms=12  EVICT  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=0.308 atoms=12  EVICT  "Conference room booked for 2pm."
+  [ 26] s=0.407 atoms=12  EVICT  "The staging deploy went through."
+  [ 27] s=0.170 atoms=12  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=0.001 atoms=12  EVICT  "The database backup runs at 02:00 UTC."
+  [ 29] s=0.001 atoms=12  EVICT  "Standup is at 9:30am every weekday."
+  [ 30] s=0.001 atoms=12  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=0.451 atoms=12  EVICT  "Vendor contract signed."
+  [ 32] s=0.016 atoms=12  EVICT  "The lease renewal is due today; call the landlord."
+  [ 33] s=0.286 atoms=12  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=0.001 atoms=12  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=0.001 atoms=12  EVICT  "Standup is at 9:30am every weekday."
+  [ 36] s=0.001 atoms=12  EVICT  "The database backup runs at 02:00 UTC."
+  [ 37] s=0.001 atoms=12  EVICT  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=0.250 atoms=12  EVICT  "Alice shipped the migration to production."
+  [ 39] s=0.311 atoms=12  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_12_novelty_1.pt: 40 notes on disk, 12 foregrounded, 28 evicted; ledger 0.9846 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 11160.25it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=1.000 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=1.000 atoms=3  "Alice will own the migration runbook."
+  [  3] s=1.000 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=1.000 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=1.000 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=1.000 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=1.000 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=1.000 atoms=9  "The lease renewal is due Friday; call the landlord."
+  [  9] s=1.000 atoms=10  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=1.000 atoms=11  "The staging deploy is blocked on the security review."
+  [ 11] s=1.000 atoms=12  "Alice finished the first draft of the migration runbook."
+  [ 12] s=1.000 atoms=13  "The API rate limit is 1000 requests per minute."
+  [ 13] s=1.000 atoms=14  "Customer escalation from Acme about the outage."
+  [ 14] s=1.000 atoms=15  "Standup is at 9:30am every weekday."
+  [ 15] s=1.000 atoms=16  "Need to book the conference room for Thursday."
+  [ 16] s=1.000 atoms=16  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=1.000 atoms=16  MERGE  "The security review for staging is complete."
+  [ 18] s=1.000 atoms=16  MERGE  "Vendor sent the updated SSO contract."
+  [ 19] s=1.000 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 20] s=1.000 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=1.000 atoms=16  MERGE  "Alice's migration runbook passed peer review."
+  [ 22] s=1.000 atoms=16  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=1.000 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=1.000 atoms=16  MERGE  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=1.000 atoms=16  EVICT  "Conference room booked for 2pm."
+  [ 26] s=1.000 atoms=16  EVICT  "The staging deploy went through."
+  [ 27] s=1.000 atoms=16  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=1.000 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 29] s=1.000 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 30] s=1.000 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=1.000 atoms=16  EVICT  "Vendor contract signed."
+  [ 32] s=1.000 atoms=16  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=1.000 atoms=16  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=1.000 atoms=16  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 35] s=1.000 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 36] s=1.000 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 37] s=1.000 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=1.000 atoms=16  EVICT  "Alice shipped the migration to production."
+  [ 39] s=1.000 atoms=16  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_16_uniform_0.pt: 40 notes on disk, 16 foregrounded, 8 evicted; ledger 2.4965 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 18136.58it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=1.000 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=1.000 atoms=3  "Alice will own the migration runbook."
+  [  3] s=1.000 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=1.000 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=1.000 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=1.000 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=1.000 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=1.000 atoms=9  "The lease renewal is due Friday; call the landlord."
+  [  9] s=1.000 atoms=10  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=1.000 atoms=11  "The staging deploy is blocked on the security review."
+  [ 11] s=1.000 atoms=12  "Alice finished the first draft of the migration runbook."
+  [ 12] s=1.000 atoms=13  "The API rate limit is 1000 requests per minute."
+  [ 13] s=1.000 atoms=14  "Customer escalation from Acme about the outage."
+  [ 14] s=1.000 atoms=15  "Standup is at 9:30am every weekday."
+  [ 15] s=1.000 atoms=16  "Need to book the conference room for Thursday."
+  [ 16] s=1.000 atoms=16  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=1.000 atoms=16  MERGE  "The security review for staging is complete."
+  [ 18] s=1.000 atoms=16  MERGE  "Vendor sent the updated SSO contract."
+  [ 19] s=1.000 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 20] s=1.000 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=1.000 atoms=16  EVICT  "Alice's migration runbook passed peer review."
+  [ 22] s=1.000 atoms=16  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=1.000 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=1.000 atoms=16  EVICT  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=1.000 atoms=16  EVICT  "Conference room booked for 2pm."
+  [ 26] s=1.000 atoms=16  MERGE  "The staging deploy went through."
+  [ 27] s=1.000 atoms=16  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=1.000 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 29] s=1.000 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 30] s=1.000 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=1.000 atoms=16  EVICT  "Vendor contract signed."
+  [ 32] s=1.000 atoms=16  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=1.000 atoms=16  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=1.000 atoms=16  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=1.000 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 36] s=1.000 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 37] s=1.000 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=1.000 atoms=16  EVICT  "Alice shipped the migration to production."
+  [ 39] s=1.000 atoms=16  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_16_uniform_1.pt: 40 notes on disk, 16 foregrounded, 13 evicted; ledger 0.4295 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 9688.35it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=0.849 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=0.850 atoms=3  "Alice will own the migration runbook."
+  [  3] s=0.929 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=0.768 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=0.704 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=0.742 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=0.652 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=0.001 atoms=9  "The lease renewal is due Friday; call the landlord."
+  [  9] s=0.761 atoms=10  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=0.738 atoms=11  "The staging deploy is blocked on the security review."
+  [ 11] s=0.159 atoms=12  "Alice finished the first draft of the migration runbook."
+  [ 12] s=0.001 atoms=13  "The API rate limit is 1000 requests per minute."
+  [ 13] s=0.738 atoms=14  "Customer escalation from Acme about the outage."
+  [ 14] s=0.001 atoms=15  "Standup is at 9:30am every weekday."
+  [ 15] s=0.756 atoms=16  "Need to book the conference room for Thursday."
+  [ 16] s=0.053 atoms=16  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=0.319 atoms=16  MERGE  "The security review for staging is complete."
+  [ 18] s=0.218 atoms=16  MERGE  "Vendor sent the updated SSO contract."
+  [ 19] s=0.001 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 20] s=0.001 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=0.208 atoms=16  MERGE  "Alice's migration runbook passed peer review."
+  [ 22] s=0.098 atoms=16  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=0.001 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=0.051 atoms=16  MERGE  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=0.308 atoms=16  EVICT  "Conference room booked for 2pm."
+  [ 26] s=0.407 atoms=16  EVICT  "The staging deploy went through."
+  [ 27] s=0.170 atoms=16  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=0.001 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 29] s=0.001 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 30] s=0.001 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=0.451 atoms=16  EVICT  "Vendor contract signed."
+  [ 32] s=0.016 atoms=16  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=0.286 atoms=16  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=0.001 atoms=16  MERGE  "The API rate limit is 1000 requests per minute."
+  [ 35] s=0.001 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 36] s=0.001 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 37] s=0.001 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=0.250 atoms=16  EVICT  "Alice shipped the migration to production."
+  [ 39] s=0.311 atoms=16  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_16_novelty_0.pt: 40 notes on disk, 16 foregrounded, 8 evicted; ledger 1.8000 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 9378.14it/s]
+  [  0] s=1.000 atoms=1  "The lease renewal is due Friday; call the landlord."
+  [  1] s=0.849 atoms=2  "Budget review moved to next Tuesday afternoon."
+  [  2] s=0.850 atoms=3  "Alice will own the migration runbook."
+  [  3] s=0.929 atoms=4  "The API rate limit is 1000 requests per minute."
+  [  4] s=0.768 atoms=5  "Decision: ship the note taker demo before the mini-LM."
+  [  5] s=0.704 atoms=6  "Follow up with the vendor about the SSO contract."
+  [  6] s=0.742 atoms=7  "Standup is at 9:30am every weekday."
+  [  7] s=0.652 atoms=8  "The database backup runs at 02:00 UTC."
+  [  8] s=0.001 atoms=9  "The lease renewal is due Friday; call the landlord."
+  [  9] s=0.761 atoms=10  "Reviewed the Q4 roadmap with the team."
+  [ 10] s=0.738 atoms=11  "The staging deploy is blocked on the security review."
+  [ 11] s=0.159 atoms=12  "Alice finished the first draft of the migration runbook."
+  [ 12] s=0.001 atoms=13  "The API rate limit is 1000 requests per minute."
+  [ 13] s=0.738 atoms=14  "Customer escalation from Acme about the outage."
+  [ 14] s=0.001 atoms=15  "Standup is at 9:30am every weekday."
+  [ 15] s=0.756 atoms=16  "Need to book the conference room for Thursday."
+  [ 16] s=0.053 atoms=16  MERGE  "Call the landlord about the lease renewal on Friday."
+  [ 17] s=0.319 atoms=16  MERGE  "The security review for staging is complete."
+  [ 18] s=0.218 atoms=16  MERGE  "Vendor sent the updated SSO contract."
+  [ 19] s=0.001 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 20] s=0.001 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 21] s=0.208 atoms=16  MERGE  "Alice's migration runbook passed peer review."
+  [ 22] s=0.098 atoms=16  EVICT  "The API rate limit is 1000 req/min."
+  [ 23] s=0.001 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 24] s=0.051 atoms=16  EVICT  "The lease renewal is due tomorrow; call the landlord."
+  [ 25] s=0.308 atoms=16  EVICT  "Conference room booked for 2pm."
+  [ 26] s=0.407 atoms=16  MERGE  "The staging deploy went through."
+  [ 27] s=0.170 atoms=16  EVICT  "Customer escalation from Acme resolved."
+  [ 28] s=0.001 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 29] s=0.001 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 30] s=0.001 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 31] s=0.451 atoms=16  EVICT  "Vendor contract signed."
+  [ 32] s=0.016 atoms=16  MERGE  "The lease renewal is due today; call the landlord."
+  [ 33] s=0.286 atoms=16  EVICT  "Landlord confirmed receipt of the renewal."
+  [ 34] s=0.001 atoms=16  EVICT  "The API rate limit is 1000 requests per minute."
+  [ 35] s=0.001 atoms=16  MERGE  "Standup is at 9:30am every weekday."
+  [ 36] s=0.001 atoms=16  MERGE  "The database backup runs at 02:00 UTC."
+  [ 37] s=0.001 atoms=16  MERGE  "Reviewed the Q4 roadmap with the team."
+  [ 38] s=0.250 atoms=16  EVICT  "Alice shipped the migration to production."
+  [ 39] s=0.311 atoms=16  EVICT  "Next week: post-mortem for the Acme outage."
+saved wk_16_novelty_1.pt: 40 notes on disk, 16 foregrounded, 17 evicted; ledger 0.8733 nats
+method                          C=4         C=8         C=12        C=16        
+HopMem novelty  dt=1        4/ 0.40     6/ 0.53     6/ 0.53     8/ 0.72     
+HopMem novelty  dt=0        4/ 0.38     8/ 0.62     12/ 1.00    12/ 1.00    
+HopMem uniform  dt=1        4/ 0.38     7/ 0.75     10/ 0.95    10/ 0.95    
+HopMem uniform  dt=0        4/ 0.38     7/ 0.75     10/ 0.95    10/ 0.95    
+FIFO (last C)                   4/ 0.38     7/ 0.75     8/ 0.82     10/ 0.95    
+Random-C (200 draws)            3.6/ 0.35   6.2/ 0.59   7.9/ 0.73   9.3/ 0.85   
+Oracle families                 4/ 0.47     8/ 0.82     12/ 1.00    12/ 1.00    
+
+
+==================== PHASE 3: note-taker QA + beta/kappa -> Tables 3.5 and 3.6 ====================
+
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 9465.88it/s]
+=== Table 3.5  leave-one-note-out, 40 cues ===
+HopMem novelty  dt=1 C=8   correct 20 wrong-fam 0 halluc 0/20   | FIFO+tuned th=0.44 correct 24 halluc 0
+HopMem novelty  dt=1 C=12  correct 23 wrong-fam 0 halluc 0/15   | FIFO+tuned th=0.33 correct 30 halluc 1
+HopMem novelty  dt=1 C=16  correct 28 wrong-fam 0 halluc 0/10   | FIFO+tuned th=0.44 correct 32 halluc 0
+HopMem uniform  dt=1 C=8   correct 24 wrong-fam 0 halluc 1/16   | FIFO+tuned th=0.44 correct 24 halluc 0
+HopMem uniform  dt=1 C=12  correct 33 wrong-fam 0 halluc 1/6   | FIFO+tuned th=0.33 correct 30 halluc 1
+HopMem uniform  dt=1 C=16  correct 35 wrong-fam 1 halluc 0/3   | FIFO+tuned th=0.44 correct 32 halluc 0
+HopMem uniform  dt=0 C=8   correct 25 wrong-fam 0 halluc 5/15   | FIFO+tuned th=0.44 correct 24 halluc 0
+HopMem uniform  dt=0 C=12  correct 34 wrong-fam 0 halluc 3/6   | FIFO+tuned th=0.33 correct 30 halluc 1
+HopMem uniform  dt=0 C=16  correct 38 wrong-fam 0 halluc 0/2   | FIFO+tuned th=0.44 correct 32 halluc 0
+
+=== Table 3.6  beta/kappa, C=8 uniform dt=0, 40 off-topic cues ===
+beta 20.70 kappa  -17.41 keep      merges 10 families  7 real-cue false 13/40
+beta 16.00 kappa  -17.41 keep      merges 10 families  7 real-cue false 40/40
+beta 16.00 kappa  -14.40 rescaled  merges 10 families  7 real-cue false 13/40
+beta 12.00 kappa  -17.41 keep      merges 10 families  7 real-cue false 40/40
+beta 12.00 kappa  -11.84 rescaled  merges 10 families  7 real-cue false 18/40
+beta  8.00 kappa  -17.41 keep      merges 10 families  7 real-cue false 40/40
+beta  8.00 kappa   -9.28 rescaled  merges 10 families  7 real-cue false 24/40
+beta  6.00 kappa  -17.41 keep      merges 11 families  7 real-cue false 40/40
+beta  6.00 kappa   -8.00 rescaled  merges 11 families  7 real-cue false 26/40
+
+
+==================== PHASE 4: LM copy task (causal x2, legacy x2, uncompressed) ====================
+
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 13123.55it/s]
+task=copy base=gpt2 layer=6 C=32 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl 39980.605  copied-span ppl   38.063
+   [init] hopmem  ppl 50330.271  copied-span ppl   20.884  commit 0.547
+   [init] forced  ppl 68131.385  copied-span ppl   22.868
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 10.6531 lam=0.488 temp=0.951
+   step   25 ce 10.4638 lam=0.228 temp=0.908
+   step   50 ce 10.3694 lam=0.118 temp=0.789
+   step   75 ce 10.8938 lam=0.078 temp=0.822
+   step  100 ce 10.3982 lam=0.059 temp=0.735
+   step  125 ce 10.5088 lam=0.047 temp=0.871
+   step  150 ce 10.2812 lam=0.040 temp=0.993
+   step  175 ce 10.6095 lam=0.035 temp=0.885
+
+AFTER (held-out)
+   [eval] base    ppl 39980.605  copied-span ppl   38.063
+   [eval] hopmem  ppl 39206.206  copied-span ppl   31.107  commit 0.547
+   [eval] forced  ppl 38817.492  copied-span ppl   26.143
+
+VERDICT: perplexity base 39980.605 -> +HopMem 39206.206 (+1.9%); copied-span 38.063 -> 31.107
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 12620.35it/s]
+task=copy base=gpt2 layer=6 C=32 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl 39801.206  copied-span ppl   31.601
+   [init] hopmem  ppl 50399.850  copied-span ppl   18.196  commit 0.541
+   [init] forced  ppl 68057.113  copied-span ppl   18.826
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 10.8430 lam=0.488 temp=1.000
+   step   25 ce 10.2324 lam=0.228 temp=0.896
+   step   50 ce 10.5677 lam=0.112 temp=0.833
+   step   75 ce 10.7423 lam=0.076 temp=0.782
+   step  100 ce 10.5515 lam=0.057 temp=0.697
+   step  125 ce 10.4932 lam=0.045 temp=0.640
+   step  150 ce 10.7640 lam=0.036 temp=0.816
+   step  175 ce 10.5841 lam=0.031 temp=0.844
+
+AFTER (held-out)
+   [eval] base    ppl 39801.206  copied-span ppl   31.601
+   [eval] hopmem  ppl 39187.221  copied-span ppl   26.877  commit 0.541
+   [eval] forced  ppl 38658.751  copied-span ppl   21.841
+
+VERDICT: perplexity base 39801.206 -> +HopMem 39187.221 (+1.5%); copied-span 31.601 -> 26.877
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 9383.66it/s]
+task=copy base=gpt2 layer=6 C=32 train=128 eval=128 beta=23.03 tau=1
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl 39980.605  copied-span ppl   38.063
+   [init] hopmem  ppl 38347.763  copied-span ppl   21.900  commit 0.024
+   [init] forced  ppl 70881.985  copied-span ppl   27.974
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 10.4480 lam=0.488 temp=0.951
+   step   25 ce 10.3552 lam=0.524 temp=0.707
+   step   50 ce 10.2798 lam=0.704 temp=0.718
+   step   75 ce 10.8540 lam=0.784 temp=0.525
+   step  100 ce 10.3931 lam=0.819 temp=0.597
+   step  125 ce 10.4857 lam=0.847 temp=0.683
+   step  150 ce 10.1889 lam=0.871 temp=0.702
+   step  175 ce 10.5082 lam=0.874 temp=0.635
+
+AFTER (held-out)
+   [eval] base    ppl 39980.605  copied-span ppl   38.063
+   [eval] hopmem  ppl 38083.919  copied-span ppl   19.633  commit 0.024
+   [eval] forced  ppl 284291.928  copied-span ppl   63.934
+
+VERDICT: perplexity base 39980.605 -> +HopMem 38083.919 (+4.7%); copied-span 38.063 -> 19.633
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 14491.48it/s]
+task=copy base=gpt2 layer=6 C=32 train=128 eval=128 beta=23.03 tau=1
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl 39801.206  copied-span ppl   31.601
+   [init] hopmem  ppl 38439.394  copied-span ppl   19.607  commit 0.022
+   [init] forced  ppl 71484.986  copied-span ppl   25.898
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 10.5107 lam=0.512 temp=1.051
+   step   25 ce 10.1779 lam=0.688 temp=0.664
+   step   50 ce 10.5156 lam=0.747 temp=0.648
+   step   75 ce 10.7212 lam=0.845 temp=0.680
+   step  100 ce 10.5080 lam=0.864 temp=0.588
+   step  125 ce 10.4854 lam=0.878 temp=0.583
+   step  150 ce 10.6733 lam=0.883 temp=0.583
+   step  175 ce 10.5762 lam=0.892 temp=0.618
+
+AFTER (held-out)
+   [eval] base    ppl 39801.206  copied-span ppl   31.601
+   [eval] hopmem  ppl 38218.532  copied-span ppl   17.665  commit 0.022
+   [eval] forced  ppl 333108.170  copied-span ppl   69.530
+
+VERDICT: perplexity base 39801.206 -> +HopMem 38218.532 (+4.0%); copied-span 31.601 -> 17.665
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 13214.34it/s]
+task=copy base=gpt2 layer=6 C=128 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl 39980.605  copied-span ppl   38.063
+   [init] hopmem  ppl 45104.523  copied-span ppl   12.074  commit 0.401
+   [init] forced  ppl 59294.090  copied-span ppl    4.283
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 10.5243 lam=0.488 temp=1.051
+   step   25 ce 10.4417 lam=0.230 temp=1.361
+   step   50 ce 10.3469 lam=0.124 temp=0.937
+   step   75 ce 10.8313 lam=0.088 temp=1.320
+   step  100 ce 10.4152 lam=0.075 temp=1.317
+   step  125 ce 10.5043 lam=0.067 temp=1.238
+   step  150 ce 10.2886 lam=0.059 temp=1.397
+   step  175 ce 10.6093 lam=0.054 temp=1.531
+
+AFTER (held-out)
+   [eval] base    ppl 39980.605  copied-span ppl   38.063
+   [eval] hopmem  ppl 38693.925  copied-span ppl   23.822  commit 0.401
+   [eval] forced  ppl 37143.908  copied-span ppl   12.684
+
+VERDICT: perplexity base 39980.605 -> +HopMem 38693.925 (+3.2%); copied-span 38.063 -> 23.822
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+
+
+==================== PHASE 5: LM real text (novel1 sweep + novel2 replicate) ====================
+
+novels already present
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 16281.72it/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (54722 > 1024). Running this sequence through the model will result in indexing errors
+task=text base=gpt2 layer=6 C=128 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl   25.494  copied-span ppl      nan
+   [init] hopmem  ppl   28.356  copied-span ppl      nan  commit 0.471
+   [init] forced  ppl   37.823  copied-span ppl      nan
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 3.2585 lam=0.488 temp=0.951
+   step   25 ce 3.5317 lam=0.229 temp=0.560
+   step   50 ce 2.7546 lam=0.117 temp=0.481
+   step   75 ce 3.0408 lam=0.076 temp=0.544
+   step  100 ce 3.0666 lam=0.057 temp=0.549
+   step  125 ce 2.6896 lam=0.044 temp=0.490
+   step  150 ce 4.0723 lam=0.036 temp=0.608
+   step  175 ce 2.7945 lam=0.030 temp=0.688
+
+AFTER (held-out)
+   [eval] base    ppl   25.494  copied-span ppl      nan
+   [eval] hopmem  ppl   23.803  copied-span ppl      nan  commit 0.471
+   [eval] forced  ppl   23.889  copied-span ppl      nan
+
+VERDICT: perplexity base 25.494 -> +HopMem 23.803 (+6.6%); copied-span nan -> nan
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 18164.07it/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (54722 > 1024). Running this sequence through the model will result in indexing errors
+task=text base=gpt2 layer=6 C=32 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl   25.494  copied-span ppl      nan
+   [init] hopmem  ppl   28.894  copied-span ppl      nan  commit 0.516
+   [init] forced  ppl   38.497  copied-span ppl      nan
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 3.2718 lam=0.488 temp=0.951
+   step   25 ce 3.5439 lam=0.228 temp=0.543
+   step   50 ce 2.7577 lam=0.118 temp=0.562
+   step   75 ce 3.0404 lam=0.076 temp=0.608
+   step  100 ce 3.0586 lam=0.056 temp=0.602
+   step  125 ce 2.6907 lam=0.043 temp=0.619
+   step  150 ce 4.0708 lam=0.036 temp=0.692
+   step  175 ce 2.7943 lam=0.029 temp=0.744
+
+AFTER (held-out)
+   [eval] base    ppl   25.494  copied-span ppl      nan
+   [eval] hopmem  ppl   23.834  copied-span ppl      nan  commit 0.516
+   [eval] forced  ppl   23.917  copied-span ppl      nan
+
+VERDICT: perplexity base 25.494 -> +HopMem 23.834 (+6.5%); copied-span nan -> nan
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 12232.63it/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (54722 > 1024). Running this sequence through the model will result in indexing errors
+task=text base=gpt2 layer=6 C=16 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl   25.494  copied-span ppl      nan
+   [init] hopmem  ppl   29.723  copied-span ppl      nan  commit 0.558
+   [init] forced  ppl   39.149  copied-span ppl      nan
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 3.3040 lam=0.488 temp=0.951
+   step   25 ce 3.5525 lam=0.228 temp=1.107
+   step   50 ce 2.7625 lam=0.118 temp=1.014
+   step   75 ce 3.0429 lam=0.076 temp=0.967
+   step  100 ce 3.0642 lam=0.056 temp=1.127
+   step  125 ce 2.6958 lam=0.044 temp=1.267
+   step  150 ce 4.0677 lam=0.035 temp=0.992
+   step  175 ce 2.7949 lam=0.029 temp=1.041
+
+AFTER (held-out)
+   [eval] base    ppl   25.494  copied-span ppl      nan
+   [eval] hopmem  ppl   23.836  copied-span ppl      nan  commit 0.558
+   [eval] forced  ppl   23.921  copied-span ppl      nan
+
+VERDICT: perplexity base 25.494 -> +HopMem 23.836 (+6.5%); copied-span nan -> nan
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 15903.39it/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (54722 > 1024). Running this sequence through the model will result in indexing errors
+task=text base=gpt2 layer=6 C=8 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl   25.494  copied-span ppl      nan
+   [init] hopmem  ppl   29.953  copied-span ppl      nan  commit 0.546
+   [init] forced  ppl   39.569  copied-span ppl      nan
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 3.3016 lam=0.488 temp=0.951
+   step   25 ce 3.5567 lam=0.228 temp=1.433
+   step   50 ce 2.7638 lam=0.117 temp=1.531
+   step   75 ce 3.0458 lam=0.076 temp=1.382
+   step  100 ce 3.0716 lam=0.057 temp=1.446
+   step  125 ce 2.6921 lam=0.044 temp=1.594
+   step  150 ce 4.0663 lam=0.036 temp=1.757
+   step  175 ce 2.7964 lam=0.030 temp=1.711
+
+AFTER (held-out)
+   [eval] base    ppl   25.494  copied-span ppl      nan
+   [eval] hopmem  ppl   23.855  copied-span ppl      nan  commit 0.546
+   [eval] forced  ppl   23.960  copied-span ppl      nan
+
+VERDICT: perplexity base 25.494 -> +HopMem 23.855 (+6.4%); copied-span nan -> nan
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 13107.75it/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (54722 > 1024). Running this sequence through the model will result in indexing errors
+task=text base=gpt2 layer=6 C=32 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl   25.494  copied-span ppl      nan
+   [init] hopmem  ppl   28.347  copied-span ppl      nan  commit 0.469
+   [init] forced  ppl   38.989  copied-span ppl      nan
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 3.2584 lam=0.488 temp=0.951
+   step   25 ce 3.5328 lam=0.229 temp=0.542
+   step   50 ce 2.7540 lam=0.117 temp=0.536
+   step   75 ce 3.0402 lam=0.076 temp=0.572
+   step  100 ce 3.0646 lam=0.056 temp=0.544
+   step  125 ce 2.6893 lam=0.044 temp=0.493
+   step  150 ce 4.0713 lam=0.036 temp=0.574
+   step  175 ce 2.7941 lam=0.030 temp=0.627
+
+AFTER (held-out)
+   [eval] base    ppl   25.494  copied-span ppl      nan
+   [eval] hopmem  ppl   23.775  copied-span ppl      nan  commit 0.469
+   [eval] forced  ppl   23.870  copied-span ppl      nan
+
+VERDICT: perplexity base 25.494 -> +HopMem 23.775 (+6.7%); copied-span nan -> nan
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 13616.68it/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (76281 > 1024). Running this sequence through the model will result in indexing errors
+task=text base=gpt2 layer=6 C=32 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl   57.203  copied-span ppl      nan
+   [init] hopmem  ppl   51.452  copied-span ppl      nan  commit 0.562
+   [init] forced  ppl   62.215  copied-span ppl      nan
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 3.6845 lam=0.488 temp=1.051
+   step   25 ce 4.3095 lam=0.240 temp=1.506
+   step   50 ce 4.4805 lam=0.160 temp=1.298
+   step   75 ce 3.9390 lam=0.147 temp=1.887
+   step  100 ce 3.5608 lam=0.150 temp=1.598
+   step  125 ce 4.0911 lam=0.148 temp=1.619
+   step  150 ce 4.0223 lam=0.140 temp=1.353
+   step  175 ce 3.2508 lam=0.151 temp=1.570
+
+AFTER (held-out)
+   [eval] base    ppl   57.203  copied-span ppl      nan
+   [eval] hopmem  ppl   46.845  copied-span ppl      nan  commit 0.562
+   [eval] forced  ppl   47.229  copied-span ppl      nan
+
+VERDICT: perplexity base 57.203 -> +HopMem 46.845 (+18.1%); copied-span nan -> nan
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 15860.32it/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (76281 > 1024). Running this sequence through the model will result in indexing errors
+task=text base=gpt2 layer=6 C=128 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl   57.203  copied-span ppl      nan
+   [init] hopmem  ppl   51.552  copied-span ppl      nan  commit 0.544
+   [init] forced  ppl   62.215  copied-span ppl      nan
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 3.6925 lam=0.488 temp=1.051
+   step   25 ce 4.3073 lam=0.239 temp=1.261
+   step   50 ce 4.4828 lam=0.162 temp=1.208
+   step   75 ce 3.9282 lam=0.148 temp=1.857
+   step  100 ce 3.5594 lam=0.147 temp=1.595
+   step  125 ce 4.0965 lam=0.141 temp=1.816
+   step  150 ce 4.0313 lam=0.134 temp=1.697
+   step  175 ce 3.2392 lam=0.148 temp=1.724
+
+AFTER (held-out)
+   [eval] base    ppl   57.203  copied-span ppl      nan
+   [eval] hopmem  ppl   46.937  copied-span ppl      nan  commit 0.544
+   [eval] forced  ppl   47.177  copied-span ppl      nan
+
+VERDICT: perplexity base 57.203 -> +HopMem 46.937 (+17.9%); copied-span nan -> nan
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.
+
+
+==================== DONE -- key verdict lines ====================
+
+3:==================== PHASE 0: selftest (expect 'all 47 passed') ====================
+52:all 47 passed (HopMem v2.3.2, spec section 24 suite)
+818:=== Table 3.5  leave-one-note-out, 40 cues ===
+829:=== Table 3.6  beta/kappa, C=8 uniform dt=0, 40 off-topic cues ===
+867:VERDICT: perplexity base 39980.605 -> +HopMem 39206.206 (+1.9%); copied-span 38.063 -> 31.107
+894:VERDICT: perplexity base 39801.206 -> +HopMem 39187.221 (+1.5%); copied-span 31.601 -> 26.877
+921:VERDICT: perplexity base 39980.605 -> +HopMem 38083.919 (+4.7%); copied-span 38.063 -> 19.633
+948:VERDICT: perplexity base 39801.206 -> +HopMem 38218.532 (+4.0%); copied-span 31.601 -> 17.665
+975:VERDICT: perplexity base 39980.605 -> +HopMem 38693.925 (+3.2%); copied-span 38.063 -> 23.822
+1008:VERDICT: perplexity base 25.494 -> +HopMem 23.803 (+6.6%); copied-span nan -> nan
+1036:VERDICT: perplexity base 25.494 -> +HopMem 23.834 (+6.5%); copied-span nan -> nan
+1064:VERDICT: perplexity base 25.494 -> +HopMem 23.836 (+6.5%); copied-span nan -> nan
+1092:VERDICT: perplexity base 25.494 -> +HopMem 23.855 (+6.4%); copied-span nan -> nan
+1120:VERDICT: perplexity base 25.494 -> +HopMem 23.775 (+6.7%); copied-span nan -> nan
+1148:VERDICT: perplexity base 57.203 -> +HopMem 46.845 (+18.1%); copied-span nan -> nan
+1176:VERDICT: perplexity base 57.203 -> +HopMem 46.937 (+17.9%); copied-span nan -> nan
+Full log: stats_20261203_031110.log

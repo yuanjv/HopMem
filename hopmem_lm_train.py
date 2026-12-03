@@ -52,10 +52,10 @@ FALLBACK_TEXT = (
 
 def fetch_text(path=None, url=GUTENBERG_URL):
     if path and os.path.exists(path):
-        existing = open(path, encoding="utf-8").read()
-        if len(existing) >= 20000:
-            return existing
-        print(f"WARNING: {path} is only {len(existing)} chars (stub); fetching full text instead.")
+        txt = open(path, encoding="utf-8").read()
+        if len(txt) < 20000:
+            print(f"WARNING: {path} is only {len(txt)} chars; using it as given (short text = noisy ppl).")
+        return txt
     import urllib.request
     try:
         raw = urllib.request.urlopen(url, timeout=30).read().decode("utf-8", "ignore")
