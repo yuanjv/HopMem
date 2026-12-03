@@ -1,0 +1,24 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 9191.50it/s]
+training adapter (200 steps; lambda and temperature only)
+   step    0 ce 10.524 lam=0.488
+   step   50 ce 10.347 lam=0.124
+   step  100 ce 10.415 lam=0.075
+   step  150 ce 10.289 lam=0.059
+saved adapter -> demo_adapter_C128_seed0.pt
+
+system: GPT-2 + HopMem  C=128  policy=resfirst  beta=18.59  tau=3.32  lambda=0.051
+
+held-out sequence 0: 96 random tokens, then an 8-token copy of an earlier span  (memory holds 103 atoms at the end)
+ pos token               GPT-2    +HopMem      x  gate         gap  retrieved-from
+  96 ' street'        2.63e-04   2.63e-04   1.0x  abstain    -5.92  pos 94
+  97 'min'            1.73e-01   1.96e-01   1.1x  COMMIT     +1.38  pos 77 -> correct token
+  98 ' Art'           4.30e-03   4.80e-02  11.2x  COMMIT     +3.04  pos 78 -> correct token
+  99 ' Dav'           1.31e-01   1.66e-01   1.3x  COMMIT     +2.60  pos 79 -> correct token
+ 100 ' offered'       5.15e-02   8.02e-02   1.6x  COMMIT     +1.59  pos 80 -> correct token
+ 101 ' light'         2.98e-01   3.22e-01   1.1x  COMMIT     +1.86  pos 81 -> correct token
+ 102 'ten'            2.91e-01   3.12e-01   1.1x  COMMIT     +1.57  pos 82 -> correct token
+ 103 ' rac'           3.06e-01   3.30e-01   1.1x  COMMIT     +1.89  pos 83 -> correct token
+
+AGGREGATE over 128 held-out sequences (1024 copied tokens)
+   copied-span perplexity: 23.822   (gate commit rate 0.401)

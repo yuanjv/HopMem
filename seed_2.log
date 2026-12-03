@@ -1,0 +1,27 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 7663.38it/s]
+task=copy base=gpt2 layer=6 C=32 train=128 eval=128 beta=18.59 tau=3.32
+
+BEFORE (untrained adapter, lam=0.5)
+   [init] base    ppl 39190.817  copied-span ppl   31.350
+   [init] hopmem  ppl 50112.407  copied-span ppl   18.754  commit 0.542
+   [init] forced  ppl 67840.760  copied-span ppl   19.693
+
+TRAIN adapter (200 steps, lam + temp only)
+   step    0 ce 10.7187 lam=0.488 temp=0.951
+   step   25 ce 10.6095 lam=0.228 temp=0.964
+   step   50 ce 10.6731 lam=0.116 temp=0.770
+   step   75 ce 10.4467 lam=0.074 temp=0.885
+   step  100 ce 10.4483 lam=0.056 temp=1.036
+   step  125 ce 10.7501 lam=0.048 temp=0.723
+   step  150 ce 10.6945 lam=0.041 temp=0.725
+   step  175 ce 10.7064 lam=0.037 temp=0.754
+
+AFTER (held-out)
+   [eval] base    ppl 39190.817  copied-span ppl   31.350
+   [eval] hopmem  ppl 38782.696  copied-span ppl   26.467  commit 0.542
+   [eval] forced  ppl 38415.730  copied-span ppl   21.643
+
+VERDICT: perplexity base 39190.817 -> +HopMem 38782.696 (+1.0%); copied-span 31.350 -> 26.467
+   PERPLEXITY BENEFIT MEASURED. Replicate on a second seed/device and on
+   real text before promoting spec 23.8 to MEASURED.

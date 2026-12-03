@@ -1,0 +1,18 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 8465.25it/s]
+
+system: plain GPT-2 (baseline, no memory)
+
+held-out sequence 0: 96 random tokens, then an 8-token copy of an earlier span
+ pos token           P(token) GPT-2
+  96 ' street'             2.63e-04
+  97 'min'                 1.73e-01
+  98 ' Art'                4.30e-03
+  99 ' Dav'                1.31e-01
+ 100 ' offered'            5.15e-02
+ 101 ' light'              2.98e-01
+ 102 'ten'                 2.91e-01
+ 103 ' rac'                3.06e-01
+
+AGGREGATE over 128 held-out sequences (1024 copied tokens)
+   copied-span perplexity: 38.063
