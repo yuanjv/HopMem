@@ -3,8 +3,8 @@
 adapter on a frozen base LM, measuring the held-out PERPLEXITY benefit (spec 23.8).
 
     python hopmem_lm_train.py --ckpt refit.pt --task copy --train_steps 200 --save adapter.pt
-    python hopmem_lm_train.py --ckpt refit.pt --task text                 # auto-fetches a novel
-    python hopmem_lm_train.py --ckpt refit.pt --task text --text real_text.txt
+    python hopmem_lm_train.py --ckpt refit.pt --task text                 # fetches a public-domain text if absent
+    python hopmem_lm_train.py --ckpt refit.pt --task text --text corpus1.txt
     python hopmem_lm_train.py --ckpt refit.pt --task copy --sweep_C 8 16 32 64
 
 Mechanism (the 23.7 untie -> induction, not recall):
@@ -16,6 +16,8 @@ Mechanism (the 23.7 untie -> induction, not recall):
 Importance alignment: write position j with surprise s_j = NLL_base(token j+1), so the
 bounded memory keeps the HARD cases. Causal: query with positions < t, then write t.
 Comparators: base LM / +HopMem (gated) / +forced (no abstention).
+NOTE: forced mode reuses the lambda/temperature trained for gated mode (it is never trained
+itself), so forced-vs-gated compares different effective lambdas; read it as a diagnostic only.
 """
 import argparse
 import math

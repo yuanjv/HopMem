@@ -2,7 +2,7 @@
 """hopmem_refit.py -- spec 23.5 / 9: re-fit the LAW on the task, then the readout,
 and report the SIGNED separation margin (Proposition H).
 
-    python hopmem_refit.py --ckpt hopmem_theta.pt --center --also_omega --law_steps 300 --save refit.pt
+    python hopmem_refit.py --ckpt hopmem_theta.pt --center --also_omega --law_steps 300 --save refit_causal.pt   # causal centering (default)
     python hopmem_refit.py --synthetic --law_steps 60        # mechanics smoke test, no GPT-2
 
 IMPORTANT: Gamma is fit on the CUE-FREE MARGINAL law with COMPRESSION OFF (Stage P of
@@ -132,7 +132,9 @@ def main():
     ap.add_argument("--read_steps", type=int, default=200); ap.add_argument("--read_lr", type=float, default=3e-2)
     ap.add_argument("--synthetic", action="store_true"); ap.add_argument("--rho_dup", type=float, default=0.5)
     ap.add_argument("--save", default=None)
+    ap.add_argument("--legacy_center", action="store_true", help="whole-sequence centering (pre-fix; leaks future tokens)")
     a = ap.parse_args()
+    L.LEGACY_CENTER = a.legacy_center
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(a.seed)

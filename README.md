@@ -38,23 +38,26 @@ Honest limits: resolution is **angular, not semantic**; it's a recency × surpri
 
 ## Try it: the mini-LM (perplexity benefit)
 
-A tiny trainable adapter that turns HopMem's recall into **induction** on a frozen base LM, by untying keys from values (§23.7): keys are atom directions, values are the *next-token* distribution each atom predicts.
+A tiny trainable adapter (two parameters: a mixing weight λ and a logit temperature) that turns HopMem's recall into **induction** on a frozen GPT-2, by untying keys from values (§23.7): keys are atom directions (layer-6 states, centered with a *causal* running mean), values are the *next-token* distribution each atom predicts.
 
 ```bash
-python hopmem_refit.py --ckpt hopmem_theta.pt --center --also_omega --law_steps 300 --save refit.pt
-python hopmem_lm_train.py --ckpt refit.pt --task copy --train_steps 200 --sweep_C 8 16 32 64
-python hopmem_lm_train.py --ckpt refit.pt --task text --train_steps 200
+python hopmem_refit.py --ckpt hopmem_theta.pt --center --also_omega --law_steps 300 --save refit_causal.pt
+python hopmem_lm_train.py --ckpt refit_causal.pt --task copy --train_steps 200 --seed 0
+python hopmem_lm_train.py --ckpt refit_causal.pt --task text --text corpus1.txt --n_eval 256 --C 32
 ```
 
-Measured on the copy task (GPT-2 can't predict random repeated spans; the memory can):
+Copy task (GPT-2 cannot predict random repeated spans; the memory can), final causal-centering run, C=32, two seeds:
 
-| mode | overall ppl | copied-span ppl |
+| mode | copied-span ppl, seed 0 | seed 1 |
 |---|---|---|
-| base GPT-2 | 39,981 | 38.06 |
-| **+HopMem (gated)** | **38,084 (+4.7%)** | **19.63 (−48%)** |
-| +forced (no gate) | 284,292 (**7× worse**) | 63.93 |
+| base GPT-2 | 38.06 | 31.60 |
+| +HopMem (gated) | 31.11 (−18%) | 26.88 (−15%) |
+| +forced (no gate) | 26.14 | 21.84 |
+| gated, C=128 (no compression, control) | 23.82 (−37%) | n/a |
 
-The **abstention gate is load-bearing**: forced copy hallucinates a wrong token everywhere and is 7× worse; the gated version copies only where it matches and abstains elsewhere. On real text there's no benefit (GPT-2 already models it) — the adapter learns to abstain, which is the correct behavior.
+An earlier version of this README reported −48% and "forced copy is 7× worse". Both were artifacts of whole-sequence centering, which leaked future tokens into the keys (`--legacy_center` reproduces them), and of reusing the gated adapter's λ for forced copying. Both claims are withdrawn. With causal centering the gate is **not** load-bearing; it is also poorly calibrated (it commits at ~55% of positions where ~8% are copyable).
+
+Real text (held-out perplexity, C=32, gated): +6.5% on corpus 1 (a speech followed by Bible text) and +18% on corpus 2 (a dictionary). Capacity barely matters (C=8 keeps 97% of the gain), so this is a cache effect and not evidence for the compression policy. Neither corpus is a novel; no unbounded kNN-copy baseline was run.
 
 ---
 
@@ -116,7 +119,7 @@ All of these run as the 47-check self-test suite (`python hopmem.py selftest`).
 
 The *law*, not the readout, was the transfer failure. Perfect worst-case separation is still open (Σ = −3.77); coverage / importance-alignment is the remaining lever.
 
-**LM perplexity benefit (§23.8).** Measured on the copy task (above). Induction works via the untied key/value; the gate is essential. Real text: no benefit (correct — the base already models it).
+**LM perplexity benefit (§23.8).** Copied-span perplexity falls 15–18% at C=32 (causal centering). Real text +6.5% / +18%, explained by a recency-cache effect. The gate is *not* essential in the final runs.
 
 **Falsified / withdrawn:** beats tuned kNN on present-or-absent; compression beats tuned kNN at matched C in spread; LM null prior transfers with the law frozen. The ledger (60+ withdrawn claims) is in §21.
 
@@ -125,7 +128,7 @@ The *law*, not the readout, was the transfer failure. Perfect worst-case separat
 ## What it is not
 
 - Not a vector database or semantic search engine — resolution is angular.
-- Not a general LM enhancer — the benefit is on recall/induction where the memory has information the base lacks.
+- Not a general LM enhancer — the gain is modest and, on real text, indistinguishable from a recent-token cache.
 - Not exact recall below the resolution limit (~1/β).
 - Not order-independent; not a β-independent ledger.
 
@@ -141,7 +144,9 @@ The *law*, not the readout, was the transfer failure. Perfect worst-case separat
 | `hopmem_lm_train.py` | mini-LM: untied-KV adapter + held-out perplexity |
 | `hopmem_demo.py`, `hopmem_diag.py`, `hopmem_stats.py` | applied demo, diagnostics, measurement batteries |
 | `hopmem_lm.py` | the GPT-2 interface (§23) |
-| `spec_checks.py`, `hopmem_theta.pt` | checks, trained checkpoint |
+| `spec_checks.py` | self-test checks |
+| `hopmem_theta.pt`, `refit_causal.pt`, `refit.pt` | checkpoints (each < 4 KB, tracked in git; `run_stats.sh` regenerates the two refits) |
+| `run_stats.sh` | runs every experiment in the report and writes `stats_*.log` |
 
 Install: `pip install -r requirements.txt` (torch, transformers, sentence-transformers).
 
@@ -151,4 +156,4 @@ Install: `pip install -r requirements.txt` (torch, transformers, sentence-transf
 
 The full mathematics, proofs, measurement protocol, metric-hygiene rules, and the complete claim ledger live in the sectioned spec (`§1` claim ledger → `§24` self-check suite). Section numbers are stable so code references (`spec 4.5`, `4.6`, `17.6`, `23`, `section 24`) stay valid. Read §1 first.
 
-**The one-line summary:** a bounded associative state with an auditable, evidence-monotone compression channel that matches a tuned nearest-neighbour baseline at O(1) cost per token, beats it where duplicates cluster, turns recall into induction, and abstains instead of hallucinating.
+**The one-line summary:** a bounded associative state with an auditable, evidence-monotone compression channel that matches a tuned nearest-neighbour baseline at O(1) cost per token, beats it where duplicates cluster, turns recall into a modest induction gain on GPT-2, and abstains instead of hallucinating (abstention is limited by embedding geometry; see the report).

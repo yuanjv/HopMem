@@ -33,15 +33,15 @@ HopMem is a fixed-size associative state with a Gibbs readout, a calibrated abst
 | LM retrieval fidelity transfers | **MEASURED** | 0.0097 vs cue 0.1586 |
 | LM surprise channel works | **MEASURED** | arithmetic verified |
 | Stage-P law re-fit restores *typical* LM separation | **MEASURED** | Σ −19.5→−3.8; 0% below median; absn 1.0 |
-| LM perplexity benefit (copy task, gated) | **MEASURED** | copied-span ppl 38.1→19.6 (−48%); overall +4.7% |
+| LM perplexity benefit (copy task, gated) | **MEASURED, 2 seeds** | causal centering: copied-span ppl 38.1→31.1 (−18%), 31.6→26.9 (−15%); the earlier −48% was a future-token leak |
 | Induction via untied key/value | **MEASURED** | values = next-token dist; copy succeeds |
-| Forced copy without abstention | **FALSIFIED as usable** | ppl 284k (7× base); gate essential |
+| Forced copy without abstention | **MEASURED: not worse** | with causal centering forced copy is better than gated (26.1 vs 31.1); the earlier "7× worse" compared different λ (0.87 vs 0.03) |
 | **Beats a tuned kNN+threshold on present or absent** | **FALSIFIED** | z = −1.45 / +0.75 |
 | **Compression beats tuned kNN+threshold at matched C, spread** | **FALSIFIED** | \|z\| ≤ 0.45 |
 | Canonical vs tuned kNN at saturation | **DEVICE-SENSITIVE TIE** | CUDA +2.29σ / CPU −1.97σ (50 seeds) |
 | **LM null prior transfers with law frozen** | **FALSIFIED** | κ window empty 4/4; Σ −19.5 |
 | Perfect worst-case LM separation after law re-fit | **OPEN** | Σ −3.77; coverage/importance lever |
-| LM perplexity benefit on real text | **NOT MEASURED** | no benefit; GPT-2 already models it |
+| LM perplexity benefit on real text | **MEASURED, 1 run each** | +6.5% (mixed Gutenberg slice), +18% (dictionary); cache effect, capacity-insensitive |
 | LM induction perplexity on real text; end-to-end | **NOT TESTED** | §23.7–23.8 |
 
 **Non-goals.** Exact recall below resolution; semantic-equivalence detection; a general language-model enhancer; order-independence of greedy selection; a β-independent ledger; monotone max-atom gap; decision-invariance of live eviction; gradual per-target loss under eviction; Loewner-monotone W; ledger comparability across merge counts; retrieval superiority over a tuned nearest-neighbour baseline.
@@ -394,7 +394,7 @@ All $O(1)$ in stream length for fixed $C,d$. Storage is $O(Cd+C^2)$; "O(1) memor
 | 10 | LM retrieval fidelity transfers | **MEASURED** |
 | 11 | LM null prior transfers with law frozen | **FALSIFIED** |
 | 12 | Stage-P law re-fit restores typical LM separation | **MEASURED** (Σ −19.5→−3.8; 0% below median) |
-| 13 | LM perplexity benefit on the copy task (gated) | **MEASURED** (copied-span −48%) |
+| 13 | LM perplexity benefit on the copy task (gated) | **MEASURED** (copied-span −15% to −18%, causal centering) |
 | 14 | LM induction via untied key/value | **MEASURED** |
 
 **17.7 Metric hygiene (five confounds found and removed).** Each of these produced a wrong conclusion before it was caught; all are now rules.
@@ -470,7 +470,7 @@ A 40-note week-of-meetings run at C=8 shows the same behavior at scale: 5 merges
 
 **19.7 Unit checks.** 47/47. Thm A 0/20000; Thm E′ 0.251641 ≤ 0.251984 and 0.251400 ≤ 0.251529; Gram drift 6.66e−16 / 10³ ops; check 45 bit-identical; check 47 gate fires on 8000 pairs, |δΔ| 6.75e−14; hysteresis 9.237 / 9.500; antipodal ledger 0.6926 ≈ ln2.
 
-**19.8 Open limitations.** Γ undershoot ≈9%; prior-CE rise after P by design; compression-in-loop cost on the uncompressed readout; every kNN comparison device-sensitive (the saturation tie is the clearest case); ledger non-comparable across merge counts; dose-weighting under-commits on low-dose survivors; gate reach excludes natural paraphrases at learned β; **perfect worst-case LM separation after law re-fit (Σ −3.77, coverage/importance-limited)**; LM perplexity benefit on real text unmeasured (no benefit observed).
+**19.8 Open limitations.** Γ undershoot ≈9%; prior-CE rise after P by design; compression-in-loop cost on the uncompressed readout; every kNN comparison device-sensitive (the saturation tie is the clearest case); ledger non-comparable across merge counts; dose-weighting under-commits on low-dose survivors; gate reach excludes natural paraphrases at learned β; **perfect worst-case LM separation after law re-fit (Σ −3.77, coverage/importance-limited)**; LM gate over-commits under causal centering (0.55 commit rate, ~8% copyable); no unbounded kNN-copy baseline on real text.
 
 ## 20. Central hypothesis
 
@@ -484,7 +484,7 @@ A 40-note week-of-meetings run at C=8 shows the same behavior at scale: 5 merges
 8. LM retrieval fidelity and the surprise channel transfer. *(MEASURED.)*
 9. The LM null prior transfers with the law frozen. *(FALSIFIED.)*
 10. Stage-P law re-fit restores typical LM separation; perfect worst-case separation is coverage-limited. *(MEASURED / OPEN.)*
-11. The untied-KV adapter yields a gated perplexity benefit (induction) on the copy task; the gate is essential. *(MEASURED.)*
+11. The untied-KV adapter yields a modest perplexity benefit (induction) on the copy task; the gate is not essential. *(MEASURED.)*
 
 **Position.** The contribution is not superior retrieval. It is a bounded associative state with an auditable, evidence-monotone compression channel that **matches** a tuned nearest-neighbour baseline at O(1) cost per token, beats `ward`/`debit` at saturation, beats a tuned comparator at moderate duplicate density, turns recall into induction, and abstains instead of hallucinating — together with a characterized account of where the learned prior stops transferring. The shippable artifacts today are the bounded note taker (§2.1, §19.5) and the mini-LM adapter (§23.6).
 
@@ -548,7 +548,7 @@ A 40-note week-of-meetings run at C=8 shows the same behavior at scale: 5 merges
 
 **22.4 The ω→0 / commit tension.** Flattening the law aids separation but suppresses *hard* commit: with ω→0, doses $\ell\approx\ln(\omega s)$ are tiny and rarely beat the null. The adapter's trained soft gate + λ recovers the benefit. Record this tension whenever the law is re-fit.
 
-**22.5 The gate is essential for the LM.** Forced copy (no abstention) is 7× worse than base perplexity; the gated adapter is 4.7% better. The abstention gate is the difference between a useful memory and a hallucination engine — decide-before-descend (§8.4) realized end-to-end.
+**22.5 The gate is not essential for the LM (corrected).** With causal centering, forced copying (copied-span ppl 26.1 / 21.8) beats gated copying (31.1 / 26.9), because the gate commits at 55% of positions and the adapter shrinks λ to ≈0.03. The earlier claim that forced copy is 7× worse compared λ = 0.87 against λ = 0.03 and is withdrawn.
 
 **22.6 The bounded memory is a recency × surprise scratchpad.** Under capacity pressure it merges verbatim duplicates, evicts the lightest, and abstains on evicted topics. It is not a knowledge base: forgotten notes remain on disk but leave the foreground memory. This is the bounded, auditable design working as intended.
 
@@ -599,19 +599,22 @@ The gate is *selective* at layers 0–9 and β=20.7 is usable there. **Layer 12 
 
 The law re-fit restores *typical* separation and a functional gate; the strict perfect-separation criterion (Σ>0, nonempty κ-window) is not yet met — worst-case Σ = −3.77, and **coverage/importance-alignment is the remaining lever** (§22.3). τ = 1.0 is the flat-sweep argmax (robust gate), per §7.
 
-**23.6 Perplexity benefit and induction — MEASURED on the copy task.** Untie $W_K/W_V$: keys = atom directions, values = the *next-token* distribution from each atom's provenance (§22.5, item 66). Importance aligned to surprise (write position $j$ with $s_j=\mathrm{NLL}_{\mathrm{base}}(\text{token }j{+}1)$). GPT-2, layer 6, C=32, trained adapter (λ, temp):
+**23.6 Perplexity benefit and induction — MEASURED (final run, causal centering).** Untie $W_K/W_V$: keys = atom directions (layer-6 states centered with a *causal* running mean), values = the *next-token* distribution from each atom's provenance. Importance aligned to surprise (write position $j$ with $s_j=\mathrm{NLL}_{\mathrm{base}}(\text{token }j{+}1)$). GPT-2 small, adapter (λ, temperature) trained 200 steps on 128 sequences, evaluated on 128 held-out sequences.
 
-| mode | overall ppl | copied-span ppl |
-|---|---|---|
-| base | 39,981 | 38.06 |
-| **+HopMem (gated)** | **38,084 (+4.7%)** | **19.63 (−48%)** |
-| +forced (no gate) | 284,292 (7× worse) | 63.93 |
+| run | base copied-span ppl | gated | forced | commit rate | λ |
+|---|---|---|---|---|---|
+| C=32, seed 0 | 38.06 | 31.11 (−18%) | 26.14 | 0.547 | 0.035 |
+| C=32, seed 1 | 31.60 | 26.88 (−15%) | 21.84 | 0.541 | 0.031 |
+| C=128 (no compression), seed 0 | 38.06 | 23.82 (−37%) | 12.68 | 0.401 | 0.054 |
+| whole-sequence centering (leaky, withdrawn), C=32 | 38.06 / 31.60 | 19.63 / 17.67 | 63.93 / 69.53 | 0.02 | 0.87–0.89 |
 
-Coverage/commitability sweep (gated): C=8 → 39,630 ppl (commit 0.006); C=16 → 39,097 (0.013); C=32 → 38,084 (0.024); C=64 → 36,411 (0.033). **Real text (Pride & Prejudice): no benefit** (base 29.791 → 29.804, −0.0%); the adapter learns λ→0.02 and abstains — GPT-2 already models natural language, so the memory has nothing to add. The benefit is on recall/induction where the memory holds information the base lacks.
+Whole-sequence centering lets every state see later tokens, which inflated the gain to −44% to −48%. Forced copying reuses the λ trained for gated mode and is never trained itself, so it is not a fair comparator (§22.5).
+
+**Real text** (same checkpoint, β = 18.59, τ = 3.32; 128 train / 128 held-out disjoint 96-token windows, memory reset per window): corpus 1 (a speech followed by Bible text) 25.494 → 23.834 (+6.5%) at C=32 and 23.803 (+6.6%) at C=128; corpus 2 (a dictionary) 57.203 → 46.845 (+18.1%) at C=32. C=8 keeps 97% of the gain, so the experiment cannot rank eviction policies. Interpretation: a recent-token cache effect. No unbounded kNN-copy baseline was run.
 
 **23.7 Architectural limit.** Tied key/value reads the same μ for both projections, so with identity weights the interface returns the **matched** past state, not its continuation. Content-addressed recall, **not induction**. Untie $W_K/W_V$ and learn a shift to test induction (§23.6 does exactly this).
 
-**23.8 Not measured.** Perplexity benefit on real text (observed none); learned projections; end-to-end integration; induction on natural language.
+**23.8 Not measured.** An unbounded kNN-copy baseline; a separately trained forced mode; confidence intervals (single runs, 1,024 copied tokens / ~12,000 text tokens); a gate refit with copy-aware negatives; learned projections; induction on prose.
 
 ## 24. Self-check suite (47 checks)
 
