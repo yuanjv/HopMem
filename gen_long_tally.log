@@ -1,0 +1,90 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 10627.58it/s]
+prompt (389 tokens, seeds [0, 1, 2, 3, 4, 5, 6, 7], temperature 0.8, top-k 40):
+  Lab notice: the access code for room 4471 is QX7-3491-LM and the server is hz-prod-0417. Please do not share them. The cafeteria will serve soup on Tu [...] me and can be left in the suggestion box or by email. Reminder for new staff: the access code for room 4471 is
+
+HopMem: C=32 policy=resfirst beta=18.59 tau=3.32 lambda=0.032 (trained adapter demo_adapter_C32_seed0.pt)
+
+################ seed 0 ################
+=== GPT-2 alone ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+=== GPT-2 + HopMem ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+
+the two generations are identical
+
+################ seed 1 ################
+=== GPT-2 alone ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+=== GPT-2 + HopMem ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+
+the two generations are identical
+
+################ seed 2 ################
+=== GPT-2 alone ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+=== GPT-2 + HopMem ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+
+the two generations are identical
+
+################ seed 3 ################
+=== GPT-2 alone ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+=== GPT-2 + HopMem ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+
+the two generations are identical
+
+################ seed 4 ################
+=== GPT-2 alone ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+=== GPT-2 + HopMem ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+
+the two generations are identical
+
+################ seed 5 ################
+=== GPT-2 alone ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+=== GPT-2 + HopMem ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+
+the two generations are identical
+
+################ seed 6 ################
+=== GPT-2 alone ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+=== GPT-2 + HopMem ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+
+the two generations are identical
+
+################ seed 7 ################
+=== GPT-2 alone ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+=== GPT-2 + HopMem ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is
+
+
+the two generations are identical
+
+TALLY over 8 seeds: continuation contains 'QX7-3491-LM'
+   GPT-2 alone      8 / 8
+   GPT-2 + HopMem   8 / 8

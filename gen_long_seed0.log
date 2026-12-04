@@ -1,0 +1,31 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 12436.03it/s]
+prompt (389 tokens, seeds [0], temperature 0.8, top-k 40):
+  Lab notice: the access code for room 4471 is QX7-3491-LM and the server is hz-prod-0417. Please do not share them. The cafeteria will serve soup on Tu [...] me and can be left in the suggestion box or by email. Reminder for new staff: the access code for room 4471 is
+
+HopMem: C=32 policy=resfirst beta=18.59 tau=3.32 lambda=0.032 (trained adapter demo_adapter_C32_seed0.pt)
+
+################ seed 0 ################
+=== GPT-2 alone ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is hz-prod-0417. Please do not share them. The cafeteria will serve soup on Tuesdays and sandwiches on Thursdays
+
+=== GPT-2 + HopMem ===   [contains QX7-3491-LM]
+ QX7-3491-LM and the server is hz-prod-0417. Please do not share them. The cafeteria will serve soup on Tuesdays and sandwiches on Thursdays
+
+HopMem trace (first generated tokens): P under GPT-2 alone, P under the mixture, gate, retrieval
+  # token            GPT-2   +HopMem  gate        gap  retrieved-from -> proposed token
+  0 ' Q'          8.97e-01  8.97e-01  abstain   -6.56  pos 341 -> ' rep'
+  1 'X'           9.87e-01  9.87e-01  abstain  -10.58  pos 381 -> ' access'
+  2 '7'           9.32e-01  9.32e-01  abstain   -9.87  pos 381 -> ' access'
+  3 '-'           9.99e-01  9.99e-01  abstain  -10.28  pos 374 -> ' Rem'
+  4 '34'          8.07e-01  8.07e-01  abstain   -9.18  pos 374 -> ' Rem'
+  5 '91'          7.26e-01  7.26e-01  abstain  -10.35  pos 374 -> ' Rem'
+  6 '-'           9.89e-01  9.89e-01  abstain  -10.48  pos 374 -> ' Rem'
+  7 'LM'          8.46e-01  8.46e-01  abstain   -8.34  pos 374 -> ' Rem'
+  8 ' and'        8.11e-01  8.11e-01  abstain  -11.04  pos 374 -> ' Rem'
+  9 ' the'        9.63e-01  9.63e-01  abstain   -5.24  pos 363 -> ' can'
+ 10 ' server'     8.05e-01  8.02e-01  abstain   -1.00  pos 381 -> ' access'
+ 11 ' is'         9.98e-01  9.98e-01  abstain  -10.39  pos 370 -> ' or'
+
+the two generations are identical
+

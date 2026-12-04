@@ -70,15 +70,17 @@ def trace(ids, span, lm, layer, center, p, tau, C, policy, ad, mode, dev):
 
 
 def copied_span_ppl(ev, ev_sp, lm, a, p, tau, ad, mode, dev):
-    tot_sp, n_sp, commits, nq = 0.0, 0, 0, 0
+    tot_sp, n_sp, commits, nq, tot_all, n_all = 0.0, 0, 0, 0, 0.0, 0
     for ids, sp in zip(ev, ev_sp):
-        _, _, c, d, cm, q = T.run_sequence(ids.to(dev), sp, lm, a.layer, a.center, p, tau, a.C,
+        ta, na, c, d, cm, q = T.run_sequence(ids.to(dev), sp, lm, a.layer, a.center, p, tau, a.C,
                                            a.policy, ad, mode, dev, need_grad=False)
+        tot_all += float(ta)
+        n_all += na
         tot_sp += float(c)
         n_sp += d
         commits += cm
         nq += q
-    return math.exp(tot_sp / max(n_sp, 1)), commits / max(nq, 1)
+    return math.exp(tot_sp / max(n_sp, 1)), commits / max(nq, 1), math.exp(tot_all / max(n_all, 1))
 
 
 def main():
@@ -179,8 +181,9 @@ def main():
                 print(f"{r['pos']:>4} {tok.decode([r['tok']])!r:<14} {r['pb']:>10.2e} {r['pf']:>10.2e} "
                       f"{r['pf'] / max(r['pb'], 1e-30):>5.1f}x  {gate:<8} {gap:>7}  {rf}")
 
-    ppl, commit = copied_span_ppl(ev, ev_sp, lm, a, p, tau, ad, a.mode, dev)
+    ppl, commit, ppl_all = copied_span_ppl(ev, ev_sp, lm, a, p, tau, ad, a.mode, dev)
     print(f"\nAGGREGATE over {len(ev)} held-out sequences ({len(ev) * a.span} copied tokens)")
+    print(f"   overall perplexity (all {a.L + a.span - 1} predicted positions): {ppl_all:.3f}")
     print(f"   copied-span perplexity: {ppl:.3f}" + (f"   (gate commit rate {commit:.3f})" if a.mode == "hopmem" else ""))
 
 
