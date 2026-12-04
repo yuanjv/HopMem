@@ -1,0 +1,82 @@
+WHAT THE BOUNDED MEMORY KEEPS  (top 10 by dose, C=32, beta=20.70)
+
+ idea 1  dose 0.0105  retained 1.000  covers 2
+    [106] "Rent is due on the first of the month."
+      + [133] "Rent is due on the first of the month."
+
+ idea 2  dose 0.0093  retained 1.000  covers 6
+    [8] "Weekly status report is due Friday at noon."
+      + [30] "Weekly status report is due Friday at noon."
+      + [69] "Weekly status report is due Friday at noon."
+      + [97] "Weekly status report is due Friday at noon."
+      + [119] "Weekly status report is due Friday at noon."
+      + [132] "Weekly status report is due Friday at noon."
+
+ idea 3  dose 0.0071  retained 1.000  covers 1
+    [131] "Alice shipped the migration to production."
+
+ idea 4  dose 0.0060  retained 0.945  covers 2
+    [129] "The lease renewal is due today; call the landlord."
+      + [123] "The lease renewal is due tomorrow; call the landlord."
+
+ idea 5  dose 0.0059  retained 1.000  covers 1
+    [130] "Landlord confirmed receipt of the renewal."
+
+ idea 6  dose 0.0057  retained 1.000  covers 20
+    [1] "The database backup runs at 02:00 UTC."
+      + [13] "The database backup runs at 02:00 UTC."
+      + [20] "The database backup runs at 02:00 UTC."
+      + [26] "The database backup runs at 02:00 UTC."
+      + [32] "The database backup runs at 02:00 UTC."
+      + [37] "The database backup runs at 02:00 UTC."
+      + [44] "The database backup runs at 02:00 UTC."
+      + [52] "The database backup runs at 02:00 UTC."
+      + [59] "The database backup runs at 02:00 UTC."
+      + [66] "The database backup runs at 02:00 UTC."
+      + [74] "The database backup runs at 02:00 UTC."
+      + [80] "The database backup runs at 02:00 UTC."
+      + [87] "The database backup runs at 02:00 UTC."
+      + [94] "The database backup runs at 02:00 UTC."
+      + [96] "The database backup runs at 02:00 UTC."
+      + [100] "The database backup runs at 02:00 UTC."
+      + [108] "The database backup runs at 02:00 UTC."
+      + [115] "The database backup runs at 02:00 UTC."
+      + [122] "The database backup runs at 02:00 UTC."
+      + [128] "The database backup runs at 02:00 UTC."
+
+ idea 7  dose 0.0047  retained 1.000  covers 19
+    [0] "Standup is at 9:30am every weekday."
+      + [9] "Standup is at 9:30am every weekday."
+      + [16] "Standup is at 9:30am every weekday."
+      + [22] "Standup is at 9:30am every weekday."
+      + [29] "Standup is at 9:30am every weekday."
+      + [36] "Standup is at 9:30am every weekday."
+      + [43] "Standup is at 9:30am every weekday."
+      + [51] "Standup is at 9:30am every weekday."
+      + [58] "Standup is at 9:30am every weekday."
+      + [65] "Standup is at 9:30am every weekday."
+      + [73] "Standup is at 9:30am every weekday."
+      + [79] "Standup is at 9:30am every weekday."
+      + [86] "Standup is at 9:30am every weekday."
+      + [95] "Standup is at 9:30am every weekday."
+      + [99] "Standup is at 9:30am every weekday."
+      + [107] "Standup is at 9:30am every weekday."
+      + [114] "Standup is at 9:30am every weekday."
+      + [121] "Standup is at 9:30am every weekday."
+      + [127] "Standup is at 9:30am every weekday."
+
+ idea 8  dose 0.0027  retained 1.000  covers 1
+    [126] "Alice will ship the migration tomorrow."
+
+ idea 9  dose 0.0022  retained 1.000  covers 1
+    [125] "Team newsletter sent."
+
+ idea 10  dose 0.0020  retained 1.000  covers 8
+    [7] "Gym on Tuesday and Thursday at 7am."
+      + [15] "Gym on Tuesday and Thursday at 7am."
+      + [27] "Gym on Tuesday and Thursday at 7am."
+      + [49] "Gym on Tuesday and Thursday at 7am."
+      + [64] "Gym on Tuesday and Thursday at 7am."
+      + [84] "Gym on Tuesday and Thursday at 7am."
+      + [112] "Gym on Tuesday and Thursday at 7am."
+      + [124] "Gym on Tuesday and Thursday at 7am."

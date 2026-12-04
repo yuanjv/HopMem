@@ -1,0 +1,43 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 13470.95it/s]
+Q: "when do I need to call the landlord"
+   gate COMMIT   gap +3.465   ln tau -0.400
+   answer #1  cos 1.000  dose 0.0087  retained 1.000
+      [106] "Rent is due on the first of the month."
+        + [133] "Rent is due on the first of the month."
+   answer #2  cos 0.536  dose 0.0050  retained 0.945
+      [129] "The lease renewal is due today; call the landlord."
+        + [123] "The lease renewal is due tomorrow; call the landlord."
+   answer #3  cos 0.523  dose 0.0005  retained 1.000
+      [101] "The lease renewal is due Friday; call the landlord."
+        + [118] "The lease renewal is due Friday; call the landlord."
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 15013.49it/s]
+Q: "what is the API rate limit"
+   gate COMMIT   gap +1.328   ln tau -0.400
+   answer #1  cos 1.000  dose 0.0000  retained 1.000
+      [91] "The API rate limit is 1000 req/min."
+   answer #2  cos 0.221  dose 0.0000  retained 1.000
+      [89] "The Postgres analytics store needs a read replica."
+   answer #3  cos 0.219  dose 0.0000  retained 1.000
+      [82] "Legal flagged one clause in the vendor SSO contract."
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 11846.04it/s]
+Q: "who owns the migration runbook"
+   gate COMMIT   gap +0.034   ln tau -0.400
+   answer #1  cos 1.000  dose 0.0059  retained 1.000
+      [131] "Alice shipped the migration to production."
+   answer #2  cos 0.803  dose 0.0023  retained 1.000
+      [126] "Alice will ship the migration tomorrow."
+   answer #3  cos 0.683  dose 0.0000  retained 1.000
+      [90] "Alice's migration runbook passed peer review."
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 12128.39it/s]
+Q: "when does my passport expire"
+   gate ABSTAIN   gap -4.734   ln tau -0.400
+   -> nothing close enough; no note emitted (abstention is a feature)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 13944.01it/s]
+Q: "what is the capital of France"
+   gate ABSTAIN   gap -6.683   ln tau -0.400
+   -> nothing close enough; no note emitted (abstention is a feature)

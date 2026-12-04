@@ -1,0 +1,109 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 4537.48it/s]
+134 notes, 30 families, 40 answerable + 14 off-topic + 6 near-miss questions; embeddings=minilm; beta=20.70 kappa=-17.41 tau=0.6703
+
+GEOMETRY (cosine similarity)
+   same-family pairs 537: median 1.000; 428 clear the merge gate (0.952); identical texts excluded: 110 pairs, median 0.677, 23 above 0.868
+   different-family pairs 8374: median 0.136, max 0.709
+   answerable question -> best note cosine: min 0.313  median 0.725  max 0.874
+   offtopic   question -> best note cosine: min 0.097  median 0.151  max 0.374
+   nearmiss   question -> best note cosine: min 0.289  median 0.539  max 0.595
+   (the gate commits above about cosine 0.36)
+
+RETENTION  families kept of 30 / repeat-weighted coverage
+system                            C=16        C=24        C=32        C=48        
+HopMem uniform                    13/ 0.70    18/ 0.80    23/ 0.92    25/ 0.94    
+HopMem novelty                    12/ 0.38    19/ 0.80    22/ 0.88    25/ 0.91    
+FIFO (last C notes)               9/ 0.55     13/ 0.70    16/ 0.77    21/ 0.88    
+Random-C (200 draws)              11.0/ 0.58  14.4/ 0.68  17.3/ 0.77  21.3/ 0.86  
+Oracle (1 note per top family)    16/ 0.82    24/ 0.95    30/ 1.00    30/ 1.00    
+
+COMPRESSION  merges / evictions / ledger (nats)
+HopMem uniform                    50/68/1.5   58/52/0.1   61/41/0.1   51/0/0.0    
+HopMem novelty                    12/106/0.7  44/66/0.2   54/48/0.1   40/0/0.0    
+
+QUESTIONS  (answerable: 40, of which the answer is still in memory = 'covered')
+
+--- C = 16 ---
+system                                   covered correct wrong missed  false(evicted)  false(off-topic)  false(near-miss)
+HopMem uniform                             19/40      16     1      2        0/21              0/14              1/6     
+HopMem novelty                             18/40      10     0      8        0/22              0/14              0/6     
+FIFO + kNN, tuned theta=0.38               13/40      13     0      0        0/27              0/14              1/6     
+FIFO + kNN, theta=0.36 (untuned)           13/40      13     0      0        2/27              0/14              1/6     
+UNBOUNDED kNN, tuned theta=0.38            40/40      39     0      1        0/0               0/14              4/6     
+
+--- C = 24 ---
+system                                   covered correct wrong missed  false(evicted)  false(off-topic)  false(near-miss)
+HopMem uniform                             26/40      19     1      6        0/14              0/14              1/6     
+HopMem novelty                             27/40      13     0     14        0/13              0/14              0/6     
+FIFO + kNN, tuned theta=0.37               19/40      19     0      0        0/21              0/14              2/6     
+FIFO + kNN, theta=0.36 (untuned)           19/40      19     0      0        2/21              0/14              2/6     
+UNBOUNDED kNN, tuned theta=0.38            40/40      39     0      1        0/0               0/14              4/6     
+
+--- C = 32 ---
+system                                   covered correct wrong missed  false(evicted)  false(off-topic)  false(near-miss)
+HopMem uniform                             32/40      21     1     10        0/8               0/14              1/6     
+HopMem novelty                             30/40      13     0     17        0/10              0/14              0/6     
+FIFO + kNN, tuned theta=0.37               24/40      23     0      1        1/16              0/14              3/6     
+FIFO + kNN, theta=0.36 (untuned)           24/40      23     0      1        3/16              0/14              3/6     
+UNBOUNDED kNN, tuned theta=0.38            40/40      39     0      1        0/0               0/14              4/6     
+
+--- C = 48 ---
+system                                   covered correct wrong missed  false(evicted)  false(off-topic)  false(near-miss)
+HopMem uniform                             34/40      21     1     12        0/6               0/14              1/6     
+HopMem novelty                             33/40      12     0     21        0/7               0/14              0/6     
+FIFO + kNN, tuned theta=0.37               30/40      28     0      2        2/10              0/14              3/6     
+FIFO + kNN, theta=0.36 (untuned)           30/40      28     0      2        4/10              0/14              3/6     
+UNBOUNDED kNN, tuned theta=0.38            40/40      39     0      1        0/0               0/14              4/6     
+
+covered = answerable questions whose family is still in the memory; false(evicted) = commits on answerable questions whose family was forgotten; the FIFO tuned threshold is fitted on these same questions (favours FIFO).
+
+SIDE BY SIDE at C = 32   (FIFO = last 32 notes + tuned kNN threshold; HopMem = bounded, merging memory)
+
+Q: "when is standup"   [expected family: standup]
+   FIFO    : ANSWER (cos 0.74) "Standup is at 9:30am every weekday."
+   HopMem  : COMMIT gap +6.52 "Standup is at 9:30am every weekday."  (+18 merged notes)
+
+Q: "what time does the database backup run"   [expected family: backup]
+   FIFO    : ANSWER (cos 0.87) "The database backup runs at 02:00 UTC."
+   HopMem  : COMMIT gap +9.46 "The database backup runs at 02:00 UTC."  (+19 merged notes)
+
+Q: "what is the API rate limit"   [expected family: api]
+   FIFO    : ABSTAIN
+   HopMem  : COMMIT gap +1.33 "The API rate limit is 1000 req/min."
+
+Q: "when do I need to call the landlord"   [expected family: lease]
+   FIFO    : ANSWER (cos 0.58) "The lease renewal is due Friday; call the landlord."
+   HopMem  : COMMIT gap +3.47 "Rent is due on the first of the month."  (+1 merged notes)
+
+Q: "who owns the migration runbook"   [expected family: runbook]
+   FIFO    : ANSWER (cos 0.41) "Alice will ship the migration tomorrow."
+   HopMem  : COMMIT gap +0.03 "Alice shipped the migration to production."
+
+Q: "when does my passport expire"   [expected family: passport]
+   FIFO    : ABSTAIN
+   HopMem  : ABSTAIN (gap -4.73)
+
+Q: "what is the guest wifi password"   [expected family: wifi]
+   FIFO    : ANSWER (cos 0.81) "Guest Wi-Fi password is on the fridge."
+   HopMem  : COMMIT gap +6.16 "Guest Wi-Fi password is on the fridge."
+
+Q: "when is the weekly report due"   [expected family: report]
+   FIFO    : ANSWER (cos 0.69) "Weekly status report is due Friday at noon."
+   HopMem  : COMMIT gap +6.12 "Weekly status report is due Friday at noon."  (+5 merged notes)
+
+Q: "when does Priya start"   [expected family: hiring]
+   FIFO    : ANSWER (cos 0.72) "Priya accepted the offer and starts January 11."
+   HopMem  : COMMIT gap +2.35 "Priya accepted the offer and starts January 11."
+
+Q: "when is my dentist appointment"   [expected family: dentist]
+   FIFO    : ABSTAIN
+   HopMem  : ABSTAIN (gap -2.12)
+
+Q: "what is the capital of France"   [no answer in the notes]
+   FIFO    : ABSTAIN
+   HopMem  : ABSTAIN (gap -6.68)
+
+Q: "what is the population of Boston"   [no answer in the notes]
+   FIFO    : ABSTAIN
+   HopMem  : ABSTAIN (gap -6.11)
