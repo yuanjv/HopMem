@@ -1,5 +1,5 @@
-Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 13917.51it/s]
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 13925.13it/s]
   [  0] s=1.000 atoms=1  "Standup is at 9:30am every weekday."
   [  1] s=1.000 atoms=2  "The database backup runs at 02:00 UTC."
   [  2] s=1.000 atoms=3  "The API rate limit is 1000 requests per minute."

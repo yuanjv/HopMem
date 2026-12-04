@@ -1,5 +1,5 @@
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 4537.48it/s]
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 12670.87it/s]
 134 notes, 30 families, 40 answerable + 14 off-topic + 6 near-miss questions; embeddings=minilm; beta=20.70 kappa=-17.41 tau=0.6703
 
 GEOMETRY (cosine similarity)
